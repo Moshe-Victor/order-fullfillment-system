@@ -66,3 +66,14 @@ Everything else in the skill applies, such as one class per use case, a single d
 - Only use AG Grid Community, never an Enterprise package.
 - Use made-up sample data only. Prices are in pounds and include VAT.
 - Test order totals, stock changes and status changes.
+
+## Matt Pocock's skills
+
+27 skills from [mattpocock/skills](https://github.com/mattpocock/skills), version 1.3.2, sit next to `clean-architecture` in `.claude/skills`. `skills-lock.json` records where each came from. Don't edit them by hand, because an update overwrites the changes.
+
+**Where they differ from this file or `clean-architecture`, this file wins, then `clean-architecture`.** In particular:
+
+- `codebase-design` and `improve-codebase-architecture` advise against an interface with only one implementation. Keep the ports and folder layers here even when a port has one adapter.
+- `tdd` agrees with the owner what to test first. Order totals, stock changes and status changes are already agreed.
+- `implement`, `implement-spec` and `wayfinder` can work through several pieces in one go. Build one stage, show it, and wait for the owner's OK.
+- Explain any special terms the skills use, such as "seam" or "tracer bullet", in plain language.
