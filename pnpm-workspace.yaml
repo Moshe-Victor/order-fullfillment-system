@@ -1,0 +1,13 @@
+# Added by pnpm: these exact versions were very new when they were installed.
+minimumReleaseAgeExclude:
+  - "@hookform/resolvers@7.0.26"
+  - lucide-react@1.96.0
+  - "@supabase/cli-darwin-arm64@3.8.0"
+  - "@supabase/cli-darwin-x64@3.8.0"
+  - "@supabase/cli-linux-arm64-musl@3.8.0"
+  - "@supabase/cli-linux-arm64@3.8.0"
+  - "@supabase/cli-linux-x64-musl@3.8.0"
+  - "@supabase/cli-linux-x64@3.8.0"
+  - "@supabase/cli-windows-arm64@3.8.0"
+  - "@supabase/cli-windows-x64@3.8.0"
+  - supabase@3.8.0

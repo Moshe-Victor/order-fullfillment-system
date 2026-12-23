@@ -1,0 +1,9 @@
+.claude/
+.next/
+coverage/
+next-env.d.ts
+playwright-report/
+pnpm-lock.yaml
+src/infrastructure/supabase/database.types.ts
+supabase/config.jsonc
+test-results/

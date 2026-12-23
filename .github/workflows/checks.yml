@@ -1,0 +1,35 @@
+name: Checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      # Installs pnpm, the Node.js version in .nvmrc, and the project's libraries.
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm check:architecture
+      - run: pnpm test
+      - run: pnpm build
+
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

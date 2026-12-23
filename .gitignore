@@ -1,0 +1,23 @@
+# Installed libraries
+node_modules/
+
+# Build and test output
+.next/
+out/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets: only the empty example file is ever committed
+.env*
+!.env.example
+
+# Supabase local files
+supabase/.temp/
+supabase/.branches/
+
+# Mac and log files
+.DS_Store
+*.log
