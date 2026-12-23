@@ -1,0 +1,32 @@
+export const roles = ["sales", "fulfilment", "manager", "admin"] as const;
+
+export type Role = (typeof roles)[number];
+
+// The parts of the app that a role can open. Each one is an item in the menu.
+export type Area =
+  | "dashboard"
+  | "orders"
+  | "products"
+  | "customers"
+  | "stock"
+  | "transfers"
+  | "users";
+
+// From "Who can do what" in the plan. "fulfilment" means warehouse and shop staff.
+export const areasByRole: Record<Role, readonly Area[]> = {
+  sales: ["orders", "products", "customers", "stock"],
+  fulfilment: ["orders", "products", "stock", "transfers"],
+  manager: [
+    "dashboard",
+    "orders",
+    "products",
+    "customers",
+    "stock",
+    "transfers",
+  ],
+  admin: ["products", "stock", "users"],
+};
+
+export function isRole(value: string): value is Role {
+  return roles.some((role) => role === value);
+}

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 
+import { requireAccess } from "@/app/access";
 import { EmptyPage } from "@/shared/layout/empty-page";
 
 export const metadata: Metadata = { title: "Transfers" };
 
-export default function TransfersPage() {
+export default async function TransfersPage() {
+  await requireAccess("transfers");
+
   return (
     <EmptyPage
       title="Transfers"

@@ -38,6 +38,13 @@ jobs:
             --override-name api.url=NEXT_PUBLIC_SUPABASE_URL \
             --override-name auth.publishable_key=NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
             | grep '^NEXT_PUBLIC_' > .env.local
+      - name: Add the made-up users, with a new random password each time
+        run: |
+          password=$(openssl rand -hex 16)
+          PGOPTIONS="-c sample.password=$password" psql --set ON_ERROR_STOP=1 \
+            --file supabase/sample-users.sql \
+            postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          echo "SAMPLE_USER_PASSWORD=$password" >> .env.local
 
       - run: pnpm build
 

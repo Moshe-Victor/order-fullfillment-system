@@ -19,6 +19,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"profiles": {
+                  Row: {
+                    "id": string,"name": string,"roles": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id": string,"name": string,"roles": (string)[]
+                  }
+                  Update: {
+                    "id"?: string,"name"?: string,"roles"?: (string)[]
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {

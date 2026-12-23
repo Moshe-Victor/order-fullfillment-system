@@ -6,6 +6,7 @@ import {
   type LucideIcon,
   Shirt,
   ShoppingCart,
+  UserCog,
   Users,
 } from "lucide-react";
 
@@ -15,14 +16,23 @@ export interface NavigationItem {
   icon: LucideIcon;
 }
 
-export const mainNavigation: NavigationItem[] = [
-  { title: "Dashboard", href: "/", icon: LayoutDashboard },
-  { title: "Orders", href: "/orders", icon: ShoppingCart },
-  { title: "Products", href: "/products", icon: Shirt },
-  { title: "Customers", href: "/customers", icon: Users },
-  { title: "Stock", href: "/stock", icon: Boxes },
-  { title: "Transfers", href: "/transfers", icon: ArrowLeftRight },
-];
+// `area` is what a role must be allowed to open before the item is shown.
+export const mainNavigation = [
+  { title: "Dashboard", href: "/", icon: LayoutDashboard, area: "dashboard" },
+  { title: "Orders", href: "/orders", icon: ShoppingCart, area: "orders" },
+  { title: "Products", href: "/products", icon: Shirt, area: "products" },
+  { title: "Customers", href: "/customers", icon: Users, area: "customers" },
+  { title: "Stock", href: "/stock", icon: Boxes, area: "stock" },
+  {
+    title: "Transfers",
+    href: "/transfers",
+    icon: ArrowLeftRight,
+    area: "transfers",
+  },
+  { title: "Users", href: "/users", icon: UserCog, area: "users" },
+] as const satisfies (NavigationItem & { area: string })[];
+
+export type NavigationArea = (typeof mainNavigation)[number]["area"];
 
 export const developerNavigation: NavigationItem[] = [
   { title: "Sandbox", href: "/sandbox", icon: FlaskConical },

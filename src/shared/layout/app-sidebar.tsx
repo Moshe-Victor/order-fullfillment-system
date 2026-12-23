@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import {
   developerNavigation,
   mainNavigation,
+  type NavigationArea,
   type NavigationItem,
 } from "@/shared/layout/navigation";
 import {
@@ -68,7 +69,7 @@ function NavigationGroup({
   );
 }
 
-export function AppSidebar() {
+export function AppSidebar({ areas }: { areas: NavigationArea[] }) {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
@@ -81,7 +82,10 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <nav aria-label="Main">
-          <NavigationGroup label="Manage" items={mainNavigation} />
+          <NavigationGroup
+            label="Manage"
+            items={mainNavigation.filter(({ area }) => areas.includes(area))}
+          />
           <NavigationGroup
             label="For development"
             items={developerNavigation}
