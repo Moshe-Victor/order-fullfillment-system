@@ -2,7 +2,7 @@
 
 A web app for a made-up clothing business. It will manage products, customers, stock, sales orders and transfers between locations.
 
-This is only the starting structure. The pages are empty and all sample data is made up.
+So far, the Stock page lists the three places that hold stock. The other pages are empty. All sample data is made up.
 
 ## Run it on a Mac
 
@@ -38,7 +38,7 @@ You type these commands in the Terminal app.
 
 6. Open [http://localhost:3000](http://localhost:3000) in your browser. To stop the app, press Control + C in Terminal.
 
-You'll see a message saying the database isn't connected yet. That's expected.
+You'll see a message saying the database isn't connected yet. To fix that, follow "Connect Supabase" below.
 
 ## Commands
 
@@ -61,21 +61,49 @@ GitHub runs lint, typecheck, check:architecture, test, build and test:e2e on eve
 
 ## Connect Supabase
 
-Supabase is the database. The app runs without it for now, so you can skip this until a later stage.
+Supabase is the online database where the app keeps its information. The Free plan is enough.
 
-1. In your Supabase project, find the project URL and the **publishable** key.
-2. Copy the example settings file:
+1. **Create a project** at [supabase.com/dashboard](https://supabase.com/dashboard) and wait until it's ready. Keep its database password somewhere safe.
+2. **Copy the example settings file.** In Terminal, in the project folder:
 
    ```bash
    cp .env.example .env.local
+   open -e .env.local
    ```
 
-3. Put the two values in `.env.local`.
-4. Stop the app and start it again with `pnpm dev`. The message goes away when both settings are filled in. It doesn't test the connection itself.
+3. **Fill in the two values.** On your project's page in Supabase, select **Connect** to find the project URL and the **publishable** key. Paste each one after its `=` sign, then save.
+4. **Sign in to Supabase from Terminal.** This opens your browser:
+
+   ```bash
+   pnpm supabase login
+   ```
+
+5. **Choose your project** from the list this shows:
+
+   ```bash
+   pnpm supabase link
+   ```
+
+6. **Create the tables.** This runs the files in `supabase/migrations` on your online database. It lists them and asks before it starts:
+
+   ```bash
+   pnpm supabase db push --remote
+   ```
+
+7. Stop the app if it's running, start it again with `pnpm dev`, and open the Stock page.
+
+When a later version adds database changes, run step 6 again.
 
 **Never share or commit `.env.local`, and never use a secret key in it.** Git is set up to ignore the file.
 
-Database changes will live in `supabase/migrations`. To try them on your own computer you need [Docker](https://www.docker.com), then `pnpm supabase start`.
+### If the Stock page can't load
+
+- **You haven't used it for a week or so.** Supabase pauses free projects that aren't used. Open the project in the Supabase dashboard and restore it. Your data is kept.
+- **You've just connected it.** Check that step 6 finished, and that both values in `.env.local` are from the same project.
+
+### For developers: a local copy
+
+The checks on GitHub use a temporary database instead of the online one. To run the same thing yourself you need [Docker](https://www.docker.com), then `pnpm supabase start`. `pnpm db:types` reads this local copy.
 
 ## Where things are
 

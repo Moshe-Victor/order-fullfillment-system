@@ -29,6 +29,16 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm check:architecture
       - run: pnpm test
+
+      # A temporary database, with the tables from supabase/migrations. Only the two public settings are kept.
+      - run: pnpm supabase start
+      - name: Connect the app to the temporary database
+        run: |
+          pnpm supabase status -o env \
+            --override-name api.url=NEXT_PUBLIC_SUPABASE_URL \
+            --override-name auth.publishable_key=NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
+            | grep '^NEXT_PUBLIC_' > .env.local
+
       - run: pnpm build
 
       - run: pnpm exec playwright install --with-deps chromium
