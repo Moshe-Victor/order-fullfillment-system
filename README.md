@@ -2,7 +2,7 @@
 
 A web app for a made-up clothing business. It will manage products, customers, stock, sales orders and transfers between locations.
 
-So far, people can sign in and see the pages their role allows. The Products page lists 200 made-up products with search, and the manager can change their prices and add new products. The Stock page shows how many of each size and colour the warehouse and two shops have. The manager can adjust those numbers, and every change is kept in a history. Sales staff and the manager can add customers, and create and edit draft orders that show the total and its VAT. Confirming an order fixes its prices and sets its stock aside, and warehouse and shop staff can then see it. If some items are at another location, the app requests a transfer by itself, and the order shows "Waiting for stock" until they arrive. If staff can't find an item, or fewer arrive than were sent, the manager chooses where to get others from. They pick, pack and send the orders at their own location, or hand them to a customer who collects from a shop. The manager can do that everywhere, and can cancel an order until it leaves. Every order shows who did each step and when. Warehouse and shop staff and the manager can move stock between locations: they request a transfer, send it and count what arrives, and each transfer keeps its history. The manager is told if any items go missing. A low-stock list shows what each location is running out of. The manager's Dashboard shows how many orders are at each status, which ones are held up, the transfers in transit, how much is low in each location, and the value of the orders confirmed today and in the last 7 days. The Users page is still empty. All sample data is made up.
+So far, people can sign in and see the pages their role allows. The Products page lists 200 made-up products with search, and the manager can change their prices and add new products. The Stock page shows how many of each size and colour the warehouse and two shops have. The manager can adjust those numbers, and every change is kept in a history. Sales staff and the manager can add customers, and create and edit draft orders that show the total and its VAT. Confirming an order fixes its prices and sets its stock aside, and warehouse and shop staff can then see it. If some items are at another location, the app requests a transfer by itself, and the order shows "Waiting for stock" until they arrive. If staff can't find an item, or fewer arrive than were sent, the manager chooses where to get others from. They pick, pack and send the orders at their own location, or hand them to a customer who collects from a shop. The manager can do that everywhere, and can cancel an order until it leaves. Every order shows who did each step and when. Warehouse and shop staff and the manager can move stock between locations: they request a transfer, send it and count what arrives, and each transfer keeps its history. The manager is told if any items go missing. A low-stock list shows what each location is running out of. The manager's Dashboard shows how many orders are at each status, which ones are held up, the transfers in transit, how much is low in each location, and the value of the orders confirmed today and in the last 7 days. The admin adds users on the Users page and sets their roles, and a new user can sign in straight away. All sample data is made up.
 
 ## Run it on a Mac
 
@@ -55,7 +55,7 @@ You'll see a message saying the database isn't connected yet, and you can't sign
 | `pnpm check:architecture` | Checks that files only import what the folder rules allow         |
 | `pnpm db:types`           | Updates the TypeScript description of the database (needs Docker) |
 
-Before the first `pnpm test:e2e`, download the test browser with `pnpm exec playwright install chromium`. The tests that adjust stock, or add a product, customer or order, change an order's status or move stock, are skipped on your online database, because the app can't delete what they leave behind.
+Before the first `pnpm test:e2e`, download the test browser with `pnpm exec playwright install chromium`. The tests that adjust stock, or add a product, customer, order or user, change an order's status or move stock, are skipped on your online database, because the app can't delete what they leave behind.
 
 GitHub runs lint, typecheck, check:architecture, test, build and test:e2e on every pull request.
 
@@ -114,6 +114,8 @@ To add them, open the **SQL Editor** in the Supabase dashboard. Paste this line 
 ```sql
 set sample.password = 'your password here';
 ```
+
+To add more people, sign in as the admin and open the Users page.
 
 Do the same again to change the password. Don't save it in the project's files, except in `.env.local` as `SAMPLE_USER_PASSWORD` if you want to run `pnpm test:e2e`.
 

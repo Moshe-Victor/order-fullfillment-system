@@ -316,8 +316,19 @@ isOneToOne: false
             "add_product":
 { Args: { "category": string,"id": string,"name": string,"price_pence": number,"variants": Json }; Returns: undefined
                            },
+"add_user":
+{ Args: { "email": string,"id": string,"location_id"?: string,"name": string,"password": string,"roles": (string)[] }; Returns: undefined
+                           },
+"change_user":
+{ Args: { "id": string,"location_id"?: string,"name": string,"roles": (string)[] }; Returns: boolean
+                           },
 "confirm_order":
 { Args: { "id": string,"items_pence": number,"version": number }; Returns: boolean
+                           },
+"list_users":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "email": string,"id": string,"location_id": string,"name": string,"roles": (string)[]
+            }[]
                            },
 "receive_transfer":
 { Args: { "id": string,"items": Json }; Returns: boolean

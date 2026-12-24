@@ -38,6 +38,7 @@ test("creates a user that can't be changed, with spaces trimmed off their name",
 test.each([
   ["an invalid id", { id: "1" }],
   ["a blank name", { name: "   " }],
+  ["a very long name", { name: "a".repeat(101) }],
   ["no roles", { roles: [] }],
   ["an unknown role", { roles: ["sales", "owner"] }],
   ["shop staff with no location", { roles: ["fulfilment"], locationId: null }],

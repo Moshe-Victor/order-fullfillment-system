@@ -1,10 +1,9 @@
 import { Address, type AddressInput } from "@/shared/domain/address";
 import { ValidationError } from "@/shared/domain/errors/domain.errors";
+import { isEmail } from "@/shared/domain/validators/email.validator";
 import { isUuid } from "@/shared/domain/validators/uuid.validator";
 
 const longestName = 100;
-const longestEmail = 254;
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Digits, with the spaces, brackets and + that people put in phone numbers.
 const phonePattern = /^\+?[\d\s()-]{7,29}$/;
 
@@ -57,7 +56,7 @@ export class Customer {
         `Enter a name of up to ${longestName} letters.`,
       );
     }
-    if (!emailPattern.test(email) || email.length > longestEmail) {
+    if (!isEmail(email)) {
       throw new ValidationError(
         "Enter an email address, such as name@example.com.",
       );
