@@ -1,4 +1,4 @@
-import type { OrderStatus } from "@/modules/orders/application/dtos/order-details.dto";
+import type { OrderStatus } from "@/modules/orders/domain/order-status";
 import type { OrderMethod } from "@/modules/orders/domain/order-totals";
 
 // One line of the order list, as it's stored.

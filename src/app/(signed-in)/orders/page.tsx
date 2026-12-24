@@ -12,20 +12,28 @@ export const metadata: Metadata = { title: "Orders" };
 export default async function OrdersPage() {
   const user = await requireAccess("orders");
 
-  // Every order is still a draft, and only the people who write orders can see drafts.
+  const listOrders = await createListOrdersUseCase();
+  const orders = await listOrders.execute();
+
+  // The database only gives warehouse and shop staff the orders that have been confirmed.
   if (!user.can("edit-orders")) {
     return (
       <div className="space-y-6">
-        <PageHeading title="Orders" description="Orders to pick and pack." />
-        <p className="rounded-lg border border-dashed p-12 text-center text-sm text-muted-foreground">
-          Nothing to pick yet. Orders will appear here once sales staff can
-          confirm them, which is a later stage.
-        </p>
+        <PageHeading
+          title="Orders"
+          description="Confirmed orders, newest first. Select an order to see what's in it."
+        />
+        {orders.length > 0 ? (
+          <OrderList orders={orders} />
+        ) : (
+          <p className="rounded-lg border border-dashed p-12 text-center text-sm text-muted-foreground">
+            Nothing to pick yet. Orders appear here once sales staff confirm
+            them.
+          </p>
+        )}
       </div>
     );
   }
-
-  const listOrders = await createListOrdersUseCase();
 
   return (
     <div className="space-y-6">
@@ -38,7 +46,7 @@ export default async function OrdersPage() {
           Create an order
         </Link>
       </div>
-      <OrderList orders={await listOrders.execute()} />
+      <OrderList orders={orders} />
     </div>
   );
 }

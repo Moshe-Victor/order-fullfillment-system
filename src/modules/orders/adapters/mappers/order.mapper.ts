@@ -2,7 +2,6 @@ import type { Tables } from "@/infrastructure/supabase/database.types";
 import type {
   OrderLine,
   OrderRecord,
-  OrderStatus,
 } from "@/modules/orders/application/dtos/order-details.dto";
 import type {
   CustomerChoice,
@@ -10,6 +9,10 @@ import type {
   LocationChoice,
 } from "@/modules/orders/application/dtos/order-form.dto";
 import type { OrderListRecord } from "@/modules/orders/application/dtos/order-summary.dto";
+import {
+  isOrderStatus,
+  type OrderStatus,
+} from "@/modules/orders/domain/order-status";
 import type { OrderMethod } from "@/modules/orders/domain/order-totals";
 import type { AddressInput } from "@/shared/domain/address";
 import { ValidationError } from "@/shared/domain/errors/domain.errors";
@@ -23,7 +26,7 @@ function toMethod(value: string): OrderMethod {
 }
 
 function toStatus(value: string): OrderStatus {
-  if (value !== "draft") {
+  if (!isOrderStatus(value)) {
     throw new ValidationError(`The order status "${value}" is not valid.`);
   }
   return value;
@@ -80,56 +83,91 @@ export function toLocationChoice(row: Tables<"locations">): LocationChoice {
   return { id: row.id, name: row.name, kind: row.kind };
 }
 
-export type OrderRow = Omit<
-  Tables<"orders">,
-  "customer_id" | "sending_location_id" | "created_by"
-> & {
-  customers: Pick<Tables<"customers">, "id" | "name">;
-  locations: Pick<Tables<"locations">, "id" | "name">;
-  order_items: { quantity: number; product_variants: ItemRow }[];
+// A draft's customer comes from the customer list. A confirmed order has its own copy of the name,
+// because warehouse and shop staff can't read the customer list: `customers` is empty for them.
+type CustomerNameRow = Pick<Tables<"orders">, "customer_name"> & {
+  customers: Pick<Tables<"customers">, "name"> | null;
 };
 
+function toCustomerName(row: CustomerNameRow): string {
+  return row.customer_name ?? row.customers?.name ?? "";
+}
+
+export type OrderRow = Omit<
+  Tables<"orders">,
+  "sending_location_id" | "created_by"
+> &
+  CustomerNameRow & {
+    locations: Pick<Tables<"locations">, "id" | "name">;
+    order_items: {
+      quantity: number;
+      unit_price_pence: number | null;
+      product_variants: ItemRow;
+    }[];
+    order_status_changes: Pick<
+      Tables<"order_status_changes">,
+      "status" | "changed_by_name" | "changed_at"
+    >[];
+  };
+
 export function toOrderRecord(row: OrderRow): OrderRecord {
+  const confirmed = row.order_status_changes.find(
+    ({ status }) => status === "confirmed",
+  );
+
   return {
     id: row.id,
     number: row.number,
     version: row.version,
     status: toStatus(row.status),
-    customer: row.customers,
+    customer: { id: row.customer_id, name: toCustomerName(row) },
     method: toMethod(row.method),
     sendingLocation: row.locations,
     address: toAddress(row),
-    lines: row.order_items.map(({ quantity, product_variants }): OrderLine => ({
-      ...toItemChoice(product_variants),
-      quantity,
-    })),
+    lines: row.order_items.map((item): OrderLine => {
+      const choice = toItemChoice(item.product_variants);
+
+      return {
+        ...choice,
+        unitPricePence: item.unit_price_pence ?? choice.unitPricePence,
+        quantity: item.quantity,
+      };
+    }),
     createdBy: row.created_by_name,
     createdAt: new Date(row.created_at),
+    confirmed: confirmed
+      ? {
+          by: confirmed.changed_by_name,
+          at: new Date(confirmed.changed_at),
+        }
+      : null,
   };
 }
 
 export type OrderListRow = Pick<
   Tables<"orders">,
   "id" | "number" | "status" | "method" | "created_at"
-> & {
-  customers: Pick<Tables<"customers">, "name">;
-  order_items: {
-    quantity: number;
-    product_variants: { products: Pick<Tables<"products">, "price_pence"> };
-  }[];
-};
+> &
+  CustomerNameRow & {
+    order_items: {
+      quantity: number;
+      unit_price_pence: number | null;
+      product_variants: { products: Pick<Tables<"products">, "price_pence"> };
+    }[];
+  };
 
 export function toOrderListRecord(row: OrderListRow): OrderListRecord {
   return {
     id: row.id,
     number: row.number,
     status: toStatus(row.status),
-    customerName: row.customers.name,
+    customerName: toCustomerName(row),
     method: toMethod(row.method),
     createdAt: new Date(row.created_at),
-    lines: row.order_items.map(({ quantity, product_variants }) => ({
-      unitPricePence: product_variants.products.price_pence,
-      quantity,
+    lines: row.order_items.map((item) => ({
+      unitPricePence:
+        item.unit_price_pence ?? item.product_variants.products.price_pence,
+      quantity: item.quantity,
     })),
   };
 }

@@ -15,10 +15,10 @@ import {
 } from "@/shared/domain/errors/domain.errors";
 
 const listColumns =
-  "id, number, status, method, created_at, customers (name), order_items (quantity, product_variants (products (price_pence)))";
+  "id, number, status, method, created_at, customer_name, customers (name), order_items (quantity, unit_price_pence, product_variants (products (price_pence)))";
 
 const orderColumns =
-  "id, number, version, status, method, address_line1, address_line2, town, postcode, created_by_name, created_at, customers (id, name), locations (id, name), order_items (quantity, product_variants (id, code, size, colour, products (name, price_pence)))";
+  "id, number, version, status, method, address_line1, address_line2, town, postcode, created_by_name, created_at, customer_id, customer_name, customers (name), locations (id, name), order_items (quantity, unit_price_pence, product_variants (id, code, size, colour, products (name, price_pence))), order_status_changes (status, changed_by_name, changed_at)";
 
 // Supabase sends at most 1,000 rows at a time, so a long list is read in pages.
 const pageSize = 1000;
@@ -26,7 +26,17 @@ const pageSize = 1000;
 // PostgreSQL's code for "this points to something that isn't there".
 const pointsToNothing = "23503";
 
-// Reads orders from Supabase, and saves drafts.
+// PostgreSQL's code for "a check failed", which is how the database refuses to promise stock that
+// isn't available.
+const checkFailed = "23514";
+
+// Our own code, from confirm_order in the migrations.
+const priceChanged = "PRICE";
+
+const changedByOthers =
+  "Someone else has changed this order since you opened it. Open it again to see their changes, then make yours.";
+
+// Reads orders from Supabase, saves drafts and confirms them.
 export class SupabaseOrderRepository implements OrderRepository {
   private readonly supabase: SupabaseClient<Database>;
 
@@ -80,11 +90,31 @@ export class SupabaseOrderRepository implements OrderRepository {
   async save(order: DraftOrder, version: number): Promise<void> {
     const saved = await this.saveDraft(order, version);
 
-    if (!saved) {
+    if (!saved) throw new ConflictError(changedByOthers);
+  }
+
+  async confirm(id: string, version: number, itemsPence: number) {
+    const { data: confirmed, error } = await this.supabase.rpc(
+      "confirm_order",
+      { id, version, items_pence: itemsPence },
+    );
+
+    if (error?.code === checkFailed) {
       throw new ConflictError(
-        "Someone else has changed this order since you opened it. Open it again to see their changes, then make yours.",
+        "Someone else has just taken some of this stock, and there isn't enough left. Nothing was set aside for this order.",
       );
     }
+    if (error?.code === priceChanged) {
+      throw new ConflictError(
+        "A price has just changed. Check the new total, then confirm the order again.",
+      );
+    }
+    if (error) {
+      throw new Error(`Couldn't confirm the order: ${error.message}`, {
+        cause: error,
+      });
+    }
+    if (!confirmed) throw new ConflictError(changedByOthers);
   }
 
   private async saveDraft(order: DraftOrder, version: number) {

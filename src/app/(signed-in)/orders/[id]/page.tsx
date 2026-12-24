@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { requireAccess } from "@/app/access";
+import { confirmOrder } from "@/app/(signed-in)/orders/[id]/actions";
 import { loadOrder } from "@/app/(signed-in)/orders/load-order";
+import {
+  describeShortage,
+  findShortages,
+} from "@/modules/orders/domain/order-confirmation";
+import { ConfirmOrder } from "@/modules/orders/ui/components/confirm-order";
 import { OrderLines } from "@/modules/orders/ui/components/order-lines";
 import { OrderTotalsList } from "@/modules/orders/ui/components/order-totals";
 import { methodLabels, statusLabels } from "@/modules/orders/ui/labels";
@@ -24,6 +30,9 @@ export async function generateMetadata({
 export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
   const user = await requireAccess("orders");
   const order = await loadOrder((await params).id);
+  const { available } = order;
+  // Only a draft can still be changed or confirmed.
+  const canChange = order.status === "draft" && user.can("edit-orders");
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -33,7 +42,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
           title={`Order ${order.number}`}
           description={`Created by ${order.createdBy} on ${formatDateAndTime(order.createdAt)}`}
         />
-        {user.can("edit-orders") && (
+        {canChange && (
           <Link
             href={`/orders/${order.id}/edit`}
             className={cn(buttonVariants({ variant: "outline" }))}
@@ -46,6 +55,11 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
         <div>
           <dt className="text-muted-foreground">Status</dt>
           <dd className="font-medium">{statusLabels[order.status]}</dd>
+          {order.confirmed && (
+            <dd className="text-muted-foreground">
+              By {order.confirmed.by} on {formatDateAndTime(order.confirmed.at)}
+            </dd>
+          )}
         </div>
         <div>
           <dt className="text-muted-foreground">Customer</dt>
@@ -83,13 +97,32 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
         <div>
           <h2 className="text-lg font-medium">Items</h2>
           <p className="text-sm text-muted-foreground">
-            A draft always uses today&apos;s prices. They&apos;re fixed when the
-            order is confirmed.
+            {order.status === "draft"
+              ? `A draft always uses today's prices. "Available" is how many ${order.sendingLocation.name} can still promise.`
+              : `These prices are fixed, and the items are set aside at ${order.sendingLocation.name}.`}
           </p>
         </div>
-        <OrderLines lines={order.lines} />
+        <OrderLines lines={order.lines} available={available} />
         <OrderTotalsList totals={order.totals} />
       </section>
+      {canChange && (
+        <ConfirmOrder
+          totalPence={order.totals.totalPence}
+          locationName={order.sendingLocation.name}
+          shortages={findShortages(
+            order.lines.map((line) => ({
+              ...line,
+              available: available?.[line.variantId] ?? 0,
+            })),
+          ).map(describeShortage)}
+          action={confirmOrder.bind(
+            null,
+            order.id,
+            order.version,
+            order.totals.totalPence,
+          )}
+        />
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import type {
   LocationChoice,
   OrderInput,
 } from "@/modules/orders/application/dtos/order-form.dto";
+import type { AvailableStockReader } from "@/modules/orders/application/ports/available-stock.reader";
 import type { OrderRepository } from "@/modules/orders/application/ports/order.repository";
 import type { OrderChoicesReader } from "@/modules/orders/application/ports/order-choices.reader";
 import type { DraftOrder } from "@/modules/orders/domain/entities/draft-order.entity";
@@ -86,9 +87,28 @@ export const orderChoicesReader: OrderChoicesReader = {
   findItems: async () => [belt, mediumTshirt, smallTshirt],
 };
 
-// Keeps orders in memory instead of a database.
+// How many of each item can still be promised. It's the same number for every location.
+export class InMemoryStock implements AvailableStockReader {
+  readonly available: Record<string, number> = {
+    [mediumTshirt.variantId]: 10,
+    [smallTshirt.variantId]: 10,
+    [belt.variantId]: 10,
+  };
+
+  async findAvailable(_locationId: string, variantIds: string[]) {
+    return Object.fromEntries(variantIds.map((id) => [id, this.available[id]]));
+  }
+}
+
+// Keeps orders in memory instead of a database. Like the database, it sets stock aside when an
+// order is confirmed.
 export class InMemoryOrderRepository implements OrderRepository {
   readonly records: OrderRecord[] = [];
+  private readonly stock: InMemoryStock;
+
+  constructor(stock = new InMemoryStock()) {
+    this.stock = stock;
+  }
 
   async findAll(customerId?: string) {
     return this.records
@@ -118,6 +138,22 @@ export class InMemoryOrderRepository implements OrderRepository {
     );
   }
 
+  async confirm(id: string, version: number) {
+    const index = this.records.findIndex((order) => order.id === id);
+    const order = this.records[index];
+    if (order.version !== version) throw new ConflictError();
+
+    for (const { variantId, quantity } of order.lines) {
+      this.stock.available[variantId] -= quantity;
+    }
+    this.records[index] = {
+      ...order,
+      version: version + 1,
+      status: "confirmed",
+      confirmed: { by: "Priya Shah", at: new Date("2026-12-24T12:30:00Z") },
+    };
+  }
+
   private toRecord(
     order: DraftOrder,
     number: number,
@@ -142,6 +178,7 @@ export class InMemoryOrderRepository implements OrderRepository {
       })),
       createdBy: "Priya Shah",
       createdAt: new Date("2026-12-24T12:00:00Z"),
+      confirmed: null,
     };
   }
 }

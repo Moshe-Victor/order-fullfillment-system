@@ -7,7 +7,10 @@ import { isSize } from "@/shared/domain/sizes";
 
 export type StockItemRow = Tables<"product_variants"> & {
   products: Pick<Tables<"products">, "name">;
-  stock_levels: Pick<Tables<"stock_levels">, "location_id" | "on_hand">[];
+  stock_levels: Pick<
+    Tables<"stock_levels">,
+    "location_id" | "on_hand" | "reserved"
+  >[];
 };
 
 export function toStockItem(row: StockItemRow): StockItem {
@@ -26,6 +29,12 @@ export function toStockItem(row: StockItemRow): StockItem {
       row.stock_levels.map(({ location_id, on_hand }) => [
         location_id,
         on_hand,
+      ]),
+    ),
+    reserved: Object.fromEntries(
+      row.stock_levels.map(({ location_id, reserved }) => [
+        location_id,
+        reserved,
       ]),
     ),
   };

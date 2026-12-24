@@ -2,6 +2,7 @@
 
 export type OrderMethod = "delivery" | "collection";
 
+// Orders don't keep a copy of this, so changing it would change confirmed orders too.
 const deliveryChargePence = 395;
 
 export interface OrderTotals {

@@ -1,13 +1,12 @@
 import type { StockRepository } from "@/modules/inventory/application/ports/stock.repository";
 import { StockAdjustment } from "@/modules/inventory/domain/entities/stock-adjustment.entity";
-import type { StockLevel } from "@/modules/inventory/domain/entities/stock-level.entity";
 import { NotFoundError } from "@/shared/domain/errors/domain.errors";
 
 export interface AdjustStockDependencies {
   stockRepository: StockRepository;
 }
 
-// Adds stock to one location, or takes it off, and records why.
+// Adds stock to one location, or takes it off, and records why. Gives how many are there now.
 export class AdjustStockUseCase {
   private readonly stockRepository: StockRepository;
 
@@ -21,7 +20,7 @@ export class AdjustStockUseCase {
     quantity: number;
     reason: string;
     note: string;
-  }): Promise<StockLevel> {
+  }): Promise<number> {
     const adjustment = StockAdjustment.create(input);
 
     const level = await this.stockRepository.findLevel(

@@ -18,6 +18,7 @@ export function makeStockItem(change: Partial<StockItem> = {}): StockItem {
     size: "M",
     code: "TSH-001-BLU-M",
     onHand: { [warehouseId]: 10, [shopId]: 3 },
+    reserved: { [warehouseId]: 0, [shopId]: 0 },
     ...change,
   };
 }
@@ -41,11 +42,13 @@ export class InMemoryStockRepository implements StockRepository {
   }
 
   async findLevel(id: string, locationId: string) {
-    const onHand = (await this.findItem(id))?.onHand[locationId];
+    const item = await this.findItem(id);
+    const onHand = item?.onHand[locationId];
+    const reserved = item?.reserved[locationId];
 
-    return onHand === undefined
+    return onHand === undefined || reserved === undefined
       ? null
-      : StockLevel.create({ variantId: id, locationId, onHand });
+      : StockLevel.create({ variantId: id, locationId, onHand, reserved });
   }
 
   async findHistory(id: string, limit: number) {
@@ -77,6 +80,6 @@ export class InMemoryStockRepository implements StockRepository {
       changedAt: new Date("2026-12-24T12:00:00Z"),
     });
 
-    return changed;
+    return changed.onHand;
   }
 }

@@ -27,7 +27,7 @@ export default async function StockPage() {
     <div className="space-y-6">
       <PageHeading
         title="Stock"
-        description="What each location has. Select a product to see its history."
+        description="What each location has on hand. Available is the total minus what's set aside for confirmed orders."
       />
       <LocationList locations={locations} counts={totals} />
       <StockList

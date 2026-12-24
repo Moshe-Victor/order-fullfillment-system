@@ -13,12 +13,13 @@ import { StockLevel } from "@/modules/inventory/domain/entities/stock-level.enti
 import { ConflictError } from "@/shared/domain/errors/domain.errors";
 
 const itemColumns =
-  "id, product_id, code, size, colour, products (name), stock_levels (location_id, on_hand)";
+  "id, product_id, code, size, colour, products (name), stock_levels (location_id, on_hand, reserved)";
 
 // Supabase sends at most 1,000 rows at a time, so a long list is read in pages.
 const pageSize = 1000;
 
-// PostgreSQL's code for "a check failed", which is how the database refuses stock below zero.
+// PostgreSQL's code for "a check failed", which is how the database refuses stock below zero, or below
+// what is set aside for orders.
 const checkFailed = "23514";
 
 // Reads stock from Supabase, and saves adjustments to it.
@@ -72,7 +73,7 @@ export class SupabaseStockRepository implements StockRepository {
   ): Promise<StockLevel | null> {
     const { data, error } = await this.supabase
       .from("stock_levels")
-      .select("on_hand")
+      .select("on_hand, reserved")
       .eq("variant_id", variantId)
       .eq("location_id", locationId)
       .maybeSingle();
@@ -84,7 +85,13 @@ export class SupabaseStockRepository implements StockRepository {
     }
 
     return (
-      data && StockLevel.create({ variantId, locationId, onHand: data.on_hand })
+      data &&
+      StockLevel.create({
+        variantId,
+        locationId,
+        onHand: data.on_hand,
+        reserved: data.reserved,
+      })
     );
   }
 
@@ -108,7 +115,7 @@ export class SupabaseStockRepository implements StockRepository {
     return data.map(toStockChange);
   }
 
-  async saveAdjustment(adjustment: StockAdjustment): Promise<StockLevel> {
+  async saveAdjustment(adjustment: StockAdjustment): Promise<number> {
     const { variantId, locationId, quantity, reason, note } = adjustment;
 
     // The database changes the stock number itself when a row is added to the history.
@@ -135,10 +142,6 @@ export class SupabaseStockRepository implements StockRepository {
       });
     }
 
-    return StockLevel.create({
-      variantId,
-      locationId,
-      onHand: data.on_hand_after,
-    });
+    return data.on_hand_after;
   }
 }

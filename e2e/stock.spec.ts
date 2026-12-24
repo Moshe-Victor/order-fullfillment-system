@@ -47,10 +47,13 @@ test("the manager takes 2 damaged items off and sees it in the history", async (
   await signIn(page, "manager");
   await openStockItem(page);
 
-  const warehouse = page
-    .getByRole("listitem")
-    .filter({ hasText: "Main Warehouse" });
-  const before = Number(await warehouse.getByText(/^\d+$/).innerText());
+  // The cells are the location, on hand, reserved and available.
+  const onHand = page
+    .getByRole("table", { name: "Stock in each location" })
+    .getByRole("row", { name: /^Main Warehouse/ })
+    .getByRole("cell")
+    .nth(1);
+  const before = Number(await onHand.innerText());
   const quantity = page.getByLabel("How many");
   const save = page.getByRole("button", { name: "Save adjustment" });
 
@@ -68,10 +71,14 @@ test("the manager takes 2 damaged items off and sees it in the history", async (
   await expect(page.getByRole("status")).toHaveText(
     `Saved. There are now ${before - 2} there.`,
   );
-  await expect(warehouse).toContainText(String(before - 2));
+  await expect(onHand).toHaveText(String(before - 2));
   await expect(quantity).toHaveValue("");
 
-  const latest = page.getByRole("row").nth(1);
+  const latest = page
+    .getByRole("table")
+    .filter({ hasText: "Reason" })
+    .getByRole("row")
+    .nth(1);
   await expect(latest).toContainText("Main Warehouse");
   await expect(latest).toContainText("−2");
   await expect(latest).toContainText("Damaged");

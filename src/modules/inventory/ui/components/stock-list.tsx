@@ -11,6 +11,10 @@ import { useSearchInAddress } from "@/shared/hooks/use-search-in-address";
 import { gridTheme } from "@/shared/lib/grid";
 import { Input } from "@/shared/ui/input";
 
+function addUp(counts: Record<string, number> = {}): number {
+  return Object.values(counts).reduce((sum, count) => sum + count, 0);
+}
+
 function makeColumns(
   locations: { id: string; name: string }[],
 ): ColDef<StockItem>[] {
@@ -19,7 +23,7 @@ function makeColumns(
       field: "productName",
       headerName: "Product",
       flex: 2,
-      minWidth: 190,
+      minWidth: 165,
       cellRenderer: ({ data }: { data: StockItem }) => (
         <Link
           href={`/stock/${data.variantId}`}
@@ -30,7 +34,7 @@ function makeColumns(
         </Link>
       ),
     },
-    { field: "colour", flex: 1, minWidth: 100 },
+    { field: "colour", flex: 1, minWidth: 95 },
     // The list already arrives with the smallest size first. Sorting by letters would mix them up.
     { field: "size", flex: 1, minWidth: 90, sortable: false },
     ...locations.map(({ id, name }): ColDef<StockItem> => ({
@@ -38,7 +42,7 @@ function makeColumns(
       headerName: name,
       type: "rightAligned",
       flex: 1,
-      minWidth: 150,
+      minWidth: 146,
       valueGetter: ({ data }) => data?.onHand[id] ?? 0,
     })),
     {
@@ -46,9 +50,16 @@ function makeColumns(
       headerName: "Total",
       type: "rightAligned",
       flex: 1,
-      minWidth: 90,
-      valueGetter: ({ data }) =>
-        Object.values(data?.onHand ?? {}).reduce((sum, n) => sum + n, 0),
+      minWidth: 75,
+      valueGetter: ({ data }) => addUp(data?.onHand),
+    },
+    {
+      colId: "available",
+      headerName: "Available",
+      type: "rightAligned",
+      flex: 1,
+      minWidth: 105,
+      valueGetter: ({ data }) => addUp(data?.onHand) - addUp(data?.reserved),
     },
     { field: "code", flex: 1, minWidth: 150 },
   ];
