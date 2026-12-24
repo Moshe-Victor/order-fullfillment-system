@@ -1,0 +1,14 @@
+import type { OrderRecord } from "@/modules/orders/application/dtos/order-details.dto";
+import type { OrderListRecord } from "@/modules/orders/application/dtos/order-summary.dto";
+import type { DraftOrder } from "@/modules/orders/domain/entities/draft-order.entity";
+
+// What the use cases need from wherever orders are stored.
+export interface OrderRepository {
+  // Newest first. Give a customer's id to see only their orders.
+  findAll(customerId?: string): Promise<OrderListRecord[]>;
+  findById(id: string): Promise<OrderRecord | null>;
+  add(order: DraftOrder): Promise<void>;
+  // `version` is the one that was opened for editing. Throws a ConflictError if someone else has
+  // saved the order since then, so nobody's changes are lost.
+  save(order: DraftOrder, version: number): Promise<void>;
+}

@@ -1,11 +1,6 @@
 import type { StockChange } from "@/modules/inventory/application/dtos/stock-change.dto";
 import { reasonLabels } from "@/modules/inventory/ui/reason-labels";
-
-const dateAndTime = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Europe/London",
-});
+import { formatDateAndTime } from "@/shared/lib/dates";
 
 // Every change to one size and colour, newest first.
 export function StockHistory({
@@ -42,7 +37,7 @@ export function StockHistory({
           {history.map((change) => (
             <tr key={change.id}>
               <td className="px-4 py-2">
-                {dateAndTime.format(change.changedAt)}
+                {formatDateAndTime(change.changedAt)}
               </td>
               <td className="px-4 py-2">{names.get(change.locationId)}</td>
               <td className="px-4 py-2 text-right font-medium tabular-nums">

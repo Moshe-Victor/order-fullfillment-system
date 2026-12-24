@@ -1,6 +1,4 @@
-import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
@@ -11,6 +9,7 @@ import { PriceForm } from "@/modules/products/ui/components/price-form";
 import { VariantTable } from "@/modules/products/ui/components/variant-table";
 import { NotFoundError } from "@/shared/domain/errors/domain.errors";
 import { formatPence } from "@/shared/domain/money";
+import { BackLink } from "@/shared/layout/back-link";
 import { PageHeading } from "@/shared/layout/page-heading";
 
 // `cache` means the page and its title share one read of the database.
@@ -42,13 +41,7 @@ export default async function ProductPage({
 
   return (
     <div className="max-w-2xl space-y-6">
-      <Link
-        href="/products"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        All products
-      </Link>
+      <BackLink href="/products">All products</BackLink>
       <PageHeading title={product.name} description={product.category} />
       <section className="space-y-4 rounded-lg border p-4">
         <p>

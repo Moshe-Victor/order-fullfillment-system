@@ -1,6 +1,4 @@
-import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
@@ -15,6 +13,7 @@ import { AdjustmentForm } from "@/modules/inventory/ui/components/adjustment-for
 import { LocationList } from "@/modules/inventory/ui/components/location-list";
 import { StockHistory } from "@/modules/inventory/ui/components/stock-history";
 import { NotFoundError } from "@/shared/domain/errors/domain.errors";
+import { BackLink } from "@/shared/layout/back-link";
 import { PageHeading } from "@/shared/layout/page-heading";
 
 // `cache` means the page and its title share one read of the database.
@@ -51,13 +50,7 @@ export default async function StockItemPage({
 
   return (
     <div className="max-w-4xl space-y-6">
-      <Link
-        href="/stock"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        All stock
-      </Link>
+      <BackLink href="/stock">All stock</BackLink>
       <PageHeading
         title={item.productName}
         description={`${item.colour}, ${item.size} (${item.code})`}

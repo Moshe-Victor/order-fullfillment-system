@@ -5,7 +5,21 @@ export type Database = {
   
   "public": {
           Tables: {
-            "locations": {
+            "customers": {
+                  Row: {
+                    "address_line1": string | null,"address_line2": string,"email": string,"id": string,"name": string,"phone": string,"postcode": string | null,"town": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_line1"?: string | null,"address_line2"?: string,"email": string,"id"?: string,"name": string,"phone"?: string,"postcode"?: string | null,"town"?: string | null
+                  }
+                  Update: {
+                    "address_line1"?: string | null,"address_line2"?: string,"email"?: string,"id"?: string,"name"?: string,"phone"?: string,"postcode"?: string | null,"town"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"locations": {
                   Row: {
                     "id": string,"kind": string,"name": string
                   }
@@ -18,6 +32,64 @@ export type Database = {
                   }
                   Relationships: [
                     
+                  ]
+                },"order_items": {
+                  Row: {
+                    "order_id": string,"quantity": number,"variant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "order_id": string,"quantity": number,"variant_id": string
+                  }
+                  Update: {
+                    "order_id"?: string,"quantity"?: number,"variant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_items_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_items_variant_id_fkey"
+      columns: ["variant_id"]
+isOneToOne: false
+      referencedRelation: "product_variants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"orders": {
+                  Row: {
+                    "address_line1": string | null,"address_line2": string,"created_at": string,"created_by": string | null,"created_by_name": string,"customer_id": string,"id": string,"method": string,"number": number,"postcode": string | null,"sending_location_id": string,"status": string,"town": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_line1"?: string | null,"address_line2"?: string,"created_at"?: string,"created_by"?: string | null,"created_by_name"?: string,"customer_id": string,"id": string,"method": string,"number"?: never,"postcode"?: string | null,"sending_location_id": string,"status"?: string,"town"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "address_line1"?: string | null,"address_line2"?: string,"created_at"?: string,"created_by"?: string | null,"created_by_name"?: string,"customer_id"?: string,"id"?: string,"method"?: string,"number"?: never,"postcode"?: string | null,"sending_location_id"?: string,"status"?: string,"town"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "orders_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_sending_location_id_fkey"
+      columns: ["sending_location_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"product_variants": {
                   Row: {
@@ -127,6 +199,9 @@ isOneToOne: false
           Functions: {
             "add_product":
 { Args: { "category": string,"id": string,"name": string,"price_pence": number,"variants": Json }; Returns: undefined
+                           },
+"save_draft_order":
+{ Args: { "address_line1"?: string,"address_line2"?: string,"customer_id": string,"id": string,"items": Json,"method": string,"postcode"?: string,"sending_location_id": string,"town"?: string,"version": number }; Returns: boolean
                            }
           }
           Enums: {

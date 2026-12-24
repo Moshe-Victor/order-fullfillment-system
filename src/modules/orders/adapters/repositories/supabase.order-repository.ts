@@ -1,0 +1,124 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import type { Database } from "@/infrastructure/supabase/database.types";
+import {
+  toOrderListRecord,
+  toOrderRecord,
+} from "@/modules/orders/adapters/mappers/order.mapper";
+import type { OrderRecord } from "@/modules/orders/application/dtos/order-details.dto";
+import type { OrderListRecord } from "@/modules/orders/application/dtos/order-summary.dto";
+import type { OrderRepository } from "@/modules/orders/application/ports/order.repository";
+import type { DraftOrder } from "@/modules/orders/domain/entities/draft-order.entity";
+import {
+  ConflictError,
+  NotFoundError,
+} from "@/shared/domain/errors/domain.errors";
+
+const listColumns =
+  "id, number, status, method, created_at, customers (name), order_items (quantity, product_variants (products (price_pence)))";
+
+const orderColumns =
+  "id, number, version, status, method, address_line1, address_line2, town, postcode, created_by_name, created_at, customers (id, name), locations (id, name), order_items (quantity, product_variants (id, code, size, colour, products (name, price_pence)))";
+
+// Supabase sends at most 1,000 rows at a time, so a long list is read in pages.
+const pageSize = 1000;
+
+// PostgreSQL's code for "this points to something that isn't there".
+const pointsToNothing = "23503";
+
+// Reads orders from Supabase, and saves drafts.
+export class SupabaseOrderRepository implements OrderRepository {
+  private readonly supabase: SupabaseClient<Database>;
+
+  constructor(supabase: SupabaseClient<Database>) {
+    this.supabase = supabase;
+  }
+
+  async findAll(customerId?: string): Promise<OrderListRecord[]> {
+    const orders: OrderListRecord[] = [];
+
+    for (;;) {
+      let query = this.supabase.from("orders").select(listColumns);
+      if (customerId) query = query.eq("customer_id", customerId);
+
+      const { data, error } = await query
+        .order("number", { ascending: false })
+        .range(orders.length, orders.length + pageSize - 1);
+
+      if (error) {
+        throw new Error(`Couldn't read the orders: ${error.message}`, {
+          cause: error,
+        });
+      }
+
+      orders.push(...data.map(toOrderListRecord));
+      if (data.length < pageSize) return orders;
+    }
+  }
+
+  async findById(id: string): Promise<OrderRecord | null> {
+    const { data, error } = await this.supabase
+      .from("orders")
+      .select(orderColumns)
+      .eq("id", id)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(`Couldn't read the order: ${error.message}`, {
+        cause: error,
+      });
+    }
+
+    return data && toOrderRecord(data);
+  }
+
+  async add(order: DraftOrder): Promise<void> {
+    // The database reads 0 as "this order is new".
+    await this.saveDraft(order, 0);
+  }
+
+  async save(order: DraftOrder, version: number): Promise<void> {
+    const saved = await this.saveDraft(order, version);
+
+    if (!saved) {
+      throw new ConflictError(
+        "Someone else has changed this order since you opened it. Open it again to see their changes, then make yours.",
+      );
+    }
+  }
+
+  private async saveDraft(order: DraftOrder, version: number) {
+    const { address } = order;
+
+    const { data, error } = await this.supabase.rpc("save_draft_order", {
+      id: order.id,
+      version,
+      customer_id: order.customerId,
+      method: order.method,
+      sending_location_id: order.sendingLocationId,
+      items: order.items.map(({ variantId, quantity }) => ({
+        variant_id: variantId,
+        quantity,
+      })),
+      ...(address && {
+        address_line1: address.line1,
+        address_line2: address.line2,
+        town: address.town,
+        postcode: address.postcode,
+      }),
+    });
+
+    if (error?.code === pointsToNothing) {
+      throw new NotFoundError(
+        "That customer or one of the items doesn't exist any more.",
+      );
+    }
+    if (error) {
+      throw new Error(`Couldn't save the order: ${error.message}`, {
+        cause: error,
+      });
+    }
+
+    return data;
+  }
+}
