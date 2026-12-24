@@ -8,8 +8,15 @@ const adjustmentReasons = {
 
 export type AdjustmentReason = keyof typeof adjustmentReasons;
 
-// "starting-stock" only appears in the history. Nobody can choose it.
-export type StockChangeReason = AdjustmentReason | "starting-stock";
+// These only appear in the history. Nobody can choose them.
+const automaticReasons = [
+  "starting-stock",
+  "order-dispatched",
+  "order-collected",
+] as const;
+
+export type StockChangeReason =
+  AdjustmentReason | (typeof automaticReasons)[number];
 
 export type Direction = "take-off" | "add";
 
@@ -27,5 +34,8 @@ export function isAdjustmentReason(value: string): value is AdjustmentReason {
 }
 
 export function isStockChangeReason(value: string): value is StockChangeReason {
-  return value === "starting-stock" || isAdjustmentReason(value);
+  return (
+    automaticReasons.some((reason) => reason === value) ||
+    isAdjustmentReason(value)
+  );
 }

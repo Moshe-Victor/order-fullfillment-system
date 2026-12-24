@@ -8,6 +8,7 @@ const valid = {
   id: "20000000-0000-4000-8000-000000000001",
   name: "Priya Shah",
   roles: ["sales"],
+  locationId: "10000000-0000-4000-8000-000000000001",
 };
 
 const allAreas: Area[] = [
@@ -39,6 +40,7 @@ test.each([
   ["a blank name", { name: "   " }],
   ["no roles", { roles: [] }],
   ["an unknown role", { roles: ["sales", "owner"] }],
+  ["shop staff with no location", { roles: ["fulfilment"], locationId: null }],
 ])("rejects %s", (_reason, change) => {
   expect(() => User.create({ ...valid, ...change })).toThrow(ValidationError);
 });
@@ -85,4 +87,29 @@ test.each([
   const user = User.create({ ...valid, roles: [role] });
 
   expect(user.can("edit-orders")).toBe(allowed);
+});
+
+test.each([
+  ["sales", false, false],
+  ["fulfilment", true, false],
+  ["manager", true, true],
+  ["admin", false, false],
+])(
+  "whether the %s role can pack orders where they work: %s, and elsewhere: %s",
+  (role, here, elsewhere) => {
+    const user = User.create({ ...valid, roles: [role] });
+
+    expect(user.canFulfilAt(valid.locationId)).toBe(here);
+    expect(user.canFulfilAt("10000000-0000-4000-8000-000000000002")).toBe(
+      elsewhere,
+    );
+  },
+);
+
+test("only a manager can cancel orders", () => {
+  const rolesThatCan = ["sales", "fulfilment", "manager", "admin"].filter(
+    (role) => User.create({ ...valid, roles: [role] }).can("cancel-orders"),
+  );
+
+  expect(rolesThatCan).toEqual(["manager"]);
 });

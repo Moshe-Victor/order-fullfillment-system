@@ -6,4 +6,6 @@ export const reasonLabels: Record<StockChangeReason, string> = {
   "stock-arrived": "New stock arrived",
   miscounted: "Miscounted",
   "starting-stock": "Starting stock",
+  "order-dispatched": "Sent to a customer",
+  "order-collected": "Collected by a customer",
 };

@@ -9,6 +9,7 @@ export const priya = User.create({
   id: "20000000-0000-4000-8000-000000000001",
   name: "Priya Shah",
   roles: ["sales"],
+  locationId: null,
 });
 
 export const priyasCredentials = {

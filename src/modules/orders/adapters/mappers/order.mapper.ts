@@ -111,10 +111,6 @@ export type OrderRow = Omit<
   };
 
 export function toOrderRecord(row: OrderRow): OrderRecord {
-  const confirmed = row.order_status_changes.find(
-    ({ status }) => status === "confirmed",
-  );
-
   return {
     id: row.id,
     number: row.number,
@@ -135,12 +131,13 @@ export function toOrderRecord(row: OrderRow): OrderRecord {
     }),
     createdBy: row.created_by_name,
     createdAt: new Date(row.created_at),
-    confirmed: confirmed
-      ? {
-          by: confirmed.changed_by_name,
-          at: new Date(confirmed.changed_at),
-        }
-      : null,
+    history: row.order_status_changes
+      .map((change) => ({
+        status: toStatus(change.status),
+        by: change.changed_by_name,
+        at: new Date(change.changed_at),
+      }))
+      .sort((a, b) => a.at.getTime() - b.at.getTime()),
   };
 }
 
@@ -149,6 +146,7 @@ export type OrderListRow = Pick<
   "id" | "number" | "status" | "method" | "created_at"
 > &
   CustomerNameRow & {
+    locations: Pick<Tables<"locations">, "name">;
     order_items: {
       quantity: number;
       unit_price_pence: number | null;
@@ -163,6 +161,7 @@ export function toOrderListRecord(row: OrderListRow): OrderListRecord {
     status: toStatus(row.status),
     customerName: toCustomerName(row),
     method: toMethod(row.method),
+    sendingLocationName: row.locations.name,
     createdAt: new Date(row.created_at),
     lines: row.order_items.map((item) => ({
       unitPricePence:

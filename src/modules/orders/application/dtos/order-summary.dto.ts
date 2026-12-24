@@ -8,6 +8,8 @@ export interface OrderListRecord {
   status: OrderStatus;
   customerName: string;
   method: OrderMethod;
+  // Where it's packed, or the shop it's collected from.
+  sendingLocationName: string;
   createdAt: Date;
   lines: { unitPricePence: number; quantity: number }[];
 }

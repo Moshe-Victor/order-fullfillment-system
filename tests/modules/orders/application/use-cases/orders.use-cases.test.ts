@@ -1,11 +1,13 @@
 import { expect, test } from "vitest";
 
+import { CancelOrderUseCase } from "@/modules/orders/application/use-cases/cancel-order.use-case";
 import { ConfirmOrderUseCase } from "@/modules/orders/application/use-cases/confirm-order.use-case";
 import { CreateOrderUseCase } from "@/modules/orders/application/use-cases/create-order.use-case";
 import { EditOrderUseCase } from "@/modules/orders/application/use-cases/edit-order.use-case";
 import { GetOrderUseCase } from "@/modules/orders/application/use-cases/get-order.use-case";
 import { GetOrderChoicesUseCase } from "@/modules/orders/application/use-cases/get-order-choices.use-case";
 import { ListOrdersUseCase } from "@/modules/orders/application/use-cases/list-orders.use-case";
+import { MoveOrderOnUseCase } from "@/modules/orders/application/use-cases/move-order-on.use-case";
 import {
   ConflictError,
   NotFoundError,
@@ -34,6 +36,8 @@ function setUp() {
   return {
     stock,
     orderRepository,
+    cancelOrder: new CancelOrderUseCase({ orderRepository }),
+    moveOrderOn: new MoveOrderOnUseCase({ orderRepository }),
     confirmOrder: new ConfirmOrderUseCase({
       orderRepository,
       availableStockReader,
@@ -177,7 +181,7 @@ test("confirming a draft changes its status, sets its stock aside and records wh
   const { stock, createOrder, confirmOrder, getOrder } = setUp();
   await createOrder.execute(deliveryInput);
   expect(await getOrder.execute(orderId)).toMatchObject({
-    confirmed: null,
+    history: [],
     available: { [mediumTshirt.variantId]: 10 },
   });
 
@@ -186,7 +190,7 @@ test("confirming a draft changes its status, sets its stock aside and records wh
   expect(stock.available[mediumTshirt.variantId]).toBe(8);
   expect(await getOrder.execute(orderId)).toMatchObject({
     status: "confirmed",
-    confirmed: { by: "Priya Shah" },
+    history: [{ status: "confirmed", by: "Priya Shah" }],
     available: null,
     totals: { totalPence: 3195 },
   });
@@ -248,4 +252,116 @@ test("an order that doesn't exist can't be confirmed", async () => {
   await expect(setUp().confirmOrder.execute(orderId, seen)).rejects.toThrow(
     NotFoundError,
   );
+});
+
+const collectionInput = {
+  ...deliveryInput,
+  method: "collection" as const,
+  sendingLocationId: shop.id,
+};
+
+test.each([
+  [
+    "delivery",
+    deliveryInput,
+    3195,
+    ["confirmed", "picking", "packed", "dispatched", "delivered"],
+  ],
+  [
+    "collection",
+    collectionInput,
+    2800,
+    ["confirmed", "picking", "packed", "delivered"],
+  ],
+])(
+  "a %s goes through every step, and each one is recorded",
+  async (_method, input, totalPence, statuses) => {
+    const { createOrder, confirmOrder, moveOrderOn, getOrder } = setUp();
+    await createOrder.execute(input);
+    await confirmOrder.execute(orderId, { version: 1, totalPence });
+
+    for (let version = 2; version <= statuses.length; version++) {
+      await moveOrderOn.execute(orderId, version);
+    }
+
+    const order = await getOrder.execute(orderId);
+    expect(order.status).toBe("delivered");
+    expect(order.history.map(({ status }) => status)).toEqual(statuses);
+    await expect(moveOrderOn.execute(orderId, order.version)).rejects.toThrow(
+      "no next step",
+    );
+  },
+);
+
+test("two people pressing the same button only move the order one step", async () => {
+  const { orderRepository, createOrder, confirmOrder, moveOrderOn } = setUp();
+  await createOrder.execute(deliveryInput);
+  await confirmOrder.execute(orderId, seen);
+
+  await moveOrderOn.execute(orderId, 2);
+  await expect(moveOrderOn.execute(orderId, 2)).rejects.toThrow(ConflictError);
+
+  expect(orderRepository.records[0].status).toBe("picking");
+});
+
+test("a draft can't be picked before it's confirmed", async () => {
+  const { orderRepository, createOrder, moveOrderOn } = setUp();
+  await createOrder.execute(deliveryInput);
+
+  await expect(moveOrderOn.execute(orderId, 1)).rejects.toThrow(ConflictError);
+  expect(orderRepository.records[0].status).toBe("draft");
+});
+
+test("cancelling frees the stock that was set aside, and only once", async () => {
+  const { stock, createOrder, confirmOrder, moveOrderOn, cancelOrder } =
+    setUp();
+  await createOrder.execute(deliveryInput);
+  await confirmOrder.execute(orderId, seen);
+  await moveOrderOn.execute(orderId, 2);
+  expect(stock.available[mediumTshirt.variantId]).toBe(8);
+
+  await cancelOrder.execute(orderId, 3);
+  await expect(cancelOrder.execute(orderId, 4)).rejects.toThrow(
+    "already been cancelled",
+  );
+
+  expect(stock.available[mediumTshirt.variantId]).toBe(10);
+});
+
+test("cancelling a draft leaves the stock alone, and it can't be confirmed or edited afterwards", async () => {
+  const { stock, createOrder, confirmOrder, editOrder, cancelOrder } = setUp();
+  await createOrder.execute(deliveryInput);
+
+  await cancelOrder.execute(orderId, 1);
+
+  expect(stock.available[mediumTshirt.variantId]).toBe(10);
+  await expect(
+    confirmOrder.execute(orderId, { ...seen, version: 2 }),
+  ).rejects.toThrow("has been cancelled");
+  await expect(editOrder.execute(orderId, 2, deliveryInput)).rejects.toThrow(
+    "can't be edited",
+  );
+});
+
+test("an order that moved on since it was opened isn't cancelled", async () => {
+  const {
+    orderRepository,
+    createOrder,
+    confirmOrder,
+    moveOrderOn,
+    cancelOrder,
+  } = setUp();
+  await createOrder.execute(deliveryInput);
+  await confirmOrder.execute(orderId, seen);
+  await moveOrderOn.execute(orderId, 2);
+
+  await expect(cancelOrder.execute(orderId, 2)).rejects.toThrow(ConflictError);
+  expect(orderRepository.records[0].status).toBe("picking");
+});
+
+test("an order that doesn't exist can't be moved on or cancelled", async () => {
+  const { moveOrderOn, cancelOrder } = setUp();
+
+  await expect(moveOrderOn.execute(orderId, 1)).rejects.toThrow(NotFoundError);
+  await expect(cancelOrder.execute(orderId, 1)).rejects.toThrow(NotFoundError);
 });

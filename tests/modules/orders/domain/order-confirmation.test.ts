@@ -30,4 +30,5 @@ test("one item being short is enough to stop it", () => {
 
 test("an order can only be confirmed once", () => {
   expect(() => checkCanConfirm("confirmed", [line])).toThrow(ConflictError);
+  expect(() => checkCanConfirm("cancelled", [line])).toThrow(ConflictError);
 });

@@ -15,13 +15,13 @@ export default async function OrdersPage() {
   const listOrders = await createListOrdersUseCase();
   const orders = await listOrders.execute();
 
-  // The database only gives warehouse and shop staff the orders that have been confirmed.
+  // The database only gives warehouse and shop staff orders once they've been confirmed.
   if (!user.can("edit-orders")) {
     return (
       <div className="space-y-6">
         <PageHeading
           title="Orders"
-          description="Confirmed orders, newest first. Select an order to see what's in it."
+          description="Newest first. Select an order to see what's in it and move it on."
         />
         {orders.length > 0 ? (
           <OrderList orders={orders} />

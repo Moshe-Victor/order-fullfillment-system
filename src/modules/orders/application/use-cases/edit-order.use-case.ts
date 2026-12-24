@@ -35,7 +35,7 @@ export class EditOrderUseCase {
     if (!saved) throw new NotFoundError("That order doesn't exist.");
     if (saved.status !== "draft") {
       throw new ConflictError(
-        "This order has been confirmed, so it can't be edited any more.",
+        "This order isn't a draft any more, so it can't be edited.",
       );
     }
     await this.orderRepository.save(order, version);

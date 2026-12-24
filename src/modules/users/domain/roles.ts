@@ -28,13 +28,26 @@ export const areasByRole: Record<Role, readonly Area[]> = {
 };
 
 // Things only some roles can do on a page that others can also open.
+// "fulfil-orders" means picking to delivered. See also `canFulfilAt` in user.entity.ts.
 export type Action =
-  "add-products" | "change-prices" | "adjust-stock" | "edit-orders";
+  | "add-products"
+  | "change-prices"
+  | "adjust-stock"
+  | "edit-orders"
+  | "fulfil-orders"
+  | "cancel-orders";
 
 export const actionsByRole: Record<Role, readonly Action[]> = {
   sales: ["edit-orders"],
-  fulfilment: [],
-  manager: ["add-products", "change-prices", "adjust-stock", "edit-orders"],
+  fulfilment: ["fulfil-orders"],
+  manager: [
+    "add-products",
+    "change-prices",
+    "adjust-stock",
+    "edit-orders",
+    "fulfil-orders",
+    "cancel-orders",
+  ],
   admin: [],
 };
 

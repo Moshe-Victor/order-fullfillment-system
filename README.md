@@ -2,7 +2,7 @@
 
 A web app for a made-up clothing business. It will manage products, customers, stock, sales orders and transfers between locations.
 
-So far, people can sign in and see the pages their role allows. The Products page lists 200 made-up products with search, and the manager can change their prices and add new products. The Stock page shows how many of each size and colour the warehouse and two shops have. The manager can adjust those numbers, and every change is kept in a history. Sales staff and the manager can add customers, and create and edit draft orders that show the total and its VAT. Confirming an order fixes its prices and sets its stock aside, and warehouse and shop staff can then see it. Orders can't be picked, packed, sent or cancelled yet, and the Dashboard, Transfers and Users pages are empty. All sample data is made up.
+So far, people can sign in and see the pages their role allows. The Products page lists 200 made-up products with search, and the manager can change their prices and add new products. The Stock page shows how many of each size and colour the warehouse and two shops have. The manager can adjust those numbers, and every change is kept in a history. Sales staff and the manager can add customers, and create and edit draft orders that show the total and its VAT. Confirming an order fixes its prices and sets its stock aside, and warehouse and shop staff can then see it. They pick, pack and send the orders at their own location, or hand them to a customer who collects from a shop. The manager can do that everywhere, and can cancel an order until it leaves. Every order shows who did each step and when. The Dashboard, Transfers and Users pages are still empty. All sample data is made up.
 
 ## Run it on a Mac
 
@@ -55,7 +55,7 @@ You'll see a message saying the database isn't connected yet, and you can't sign
 | `pnpm check:architecture` | Checks that files only import what the folder rules allow         |
 | `pnpm db:types`           | Updates the TypeScript description of the database (needs Docker) |
 
-Before the first `pnpm test:e2e`, download the test browser with `pnpm exec playwright install chromium`. The tests that adjust stock, or add a product, customer or order, or confirm one, are skipped on your online database, because the app can't delete what they leave behind.
+Before the first `pnpm test:e2e`, download the test browser with `pnpm exec playwright install chromium`. The tests that adjust stock, or add a product, customer or order, or change an order's status, are skipped on your online database, because the app can't delete what they leave behind.
 
 GitHub runs lint, typecheck, check:architecture, test, build and test:e2e on every pull request.
 
@@ -100,7 +100,7 @@ When a later version adds database changes, run step 6 again.
 
 ### Sample users
 
-There is one made-up user for each role. They share one password, which you choose:
+There is one made-up user for each role. They share one password, which you choose. Tom Baker works at the Main Warehouse, so he can only pick, pack and send its orders:
 
 | Email                   | Name        | Role                     |
 | ----------------------- | ----------- | ------------------------ |

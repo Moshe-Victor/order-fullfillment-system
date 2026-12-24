@@ -5,12 +5,14 @@ import { createSupabaseServerClient } from "@/infrastructure/supabase/server-cli
 import { SupabaseOrderRepository } from "@/modules/orders/adapters/repositories/supabase.order-repository";
 import { SupabaseAvailableStockReader } from "@/modules/orders/adapters/supabase.available-stock-reader";
 import { SupabaseOrderChoicesReader } from "@/modules/orders/adapters/supabase.order-choices-reader";
+import { CancelOrderUseCase } from "@/modules/orders/application/use-cases/cancel-order.use-case";
 import { ConfirmOrderUseCase } from "@/modules/orders/application/use-cases/confirm-order.use-case";
 import { CreateOrderUseCase } from "@/modules/orders/application/use-cases/create-order.use-case";
 import { EditOrderUseCase } from "@/modules/orders/application/use-cases/edit-order.use-case";
 import { GetOrderUseCase } from "@/modules/orders/application/use-cases/get-order.use-case";
 import { GetOrderChoicesUseCase } from "@/modules/orders/application/use-cases/get-order-choices.use-case";
 import { ListOrdersUseCase } from "@/modules/orders/application/use-cases/list-orders.use-case";
+import { MoveOrderOnUseCase } from "@/modules/orders/application/use-cases/move-order-on.use-case";
 
 async function createDependencies() {
   const supabase = await createSupabaseServerClient();
@@ -47,4 +49,12 @@ export async function createEditOrderUseCase() {
 
 export async function createConfirmOrderUseCase() {
   return new ConfirmOrderUseCase(await createDependencies());
+}
+
+export async function createMoveOrderOnUseCase() {
+  return new MoveOrderOnUseCase(await createDependencies());
+}
+
+export async function createCancelOrderUseCase() {
+  return new CancelOrderUseCase(await createDependencies());
 }
