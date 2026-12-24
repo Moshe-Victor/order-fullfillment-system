@@ -26,4 +26,6 @@ export async function requireAccess(area: Area) {
   const user = await requireUser();
 
   if (!user.canOpen(area)) redirect("/no-access");
+
+  return user;
 }

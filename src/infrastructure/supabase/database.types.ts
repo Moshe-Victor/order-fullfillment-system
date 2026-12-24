@@ -19,6 +19,40 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"product_variants": {
+                  Row: {
+                    "code": string,"colour": string,"id": string,"product_id": string,"size": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"colour": string,"id"?: string,"product_id": string,"size": string
+                  }
+                  Update: {
+                    "code"?: string,"colour"?: string,"id"?: string,"product_id"?: string,"size"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "product_variants_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"products": {
+                  Row: {
+                    "category": string,"id": string,"name": string,"price_pence": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category": string,"id"?: string,"name": string,"price_pence": number
+                  }
+                  Update: {
+                    "category"?: string,"id"?: string,"name"?: string,"price_pence"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"profiles": {
                   Row: {
                     "id": string,"name": string,"roles": (string)[]

@@ -1,30 +1,11 @@
 "use client";
 
-import {
-  AllCommunityModule,
-  type ColDef,
-  ModuleRegistry,
-  themeQuartz,
-} from "ag-grid-community";
+import type { ColDef } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
 
+import { gridTheme } from "@/shared/lib/grid";
+
 import { type SampleProduct, sampleProducts } from "./sample-data";
-
-ModuleRegistry.registerModules([AllCommunityModule]);
-
-// Uses the shadcn/ui colours, so the table follows light and dark mode.
-const gridTheme = themeQuartz.withParams({
-  accentColor: "var(--primary)",
-  backgroundColor: "var(--card)",
-  borderColor: "var(--border)",
-  browserColorScheme: "inherit",
-  fontFamily: "inherit",
-  foregroundColor: "var(--card-foreground)",
-  headerBackgroundColor: "var(--muted)",
-  headerTextColor: "var(--foreground)",
-  rowHoverColor: "var(--accent)",
-  wrapperBorderRadius: "var(--radius)",
-});
 
 const pounds = new Intl.NumberFormat("en-GB", {
   style: "currency",

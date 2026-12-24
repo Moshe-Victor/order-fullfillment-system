@@ -27,6 +27,16 @@ export const areasByRole: Record<Role, readonly Area[]> = {
   admin: ["products", "stock", "users"],
 };
 
+// Things only some roles can do on a page that others can also open.
+export type Action = "change-prices";
+
+export const actionsByRole: Record<Role, readonly Action[]> = {
+  sales: [],
+  fulfilment: [],
+  manager: ["change-prices"],
+  admin: [],
+};
+
 export function isRole(value: string): value is Role {
   return roles.some((role) => role === value);
 }

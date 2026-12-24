@@ -5,3 +5,6 @@ export class ValidationError extends Error {}
 
 // The app can't accept who someone says they are, such as when a password is wrong.
 export class AuthenticationError extends Error {}
+
+// The thing asked for doesn't exist, such as a product with an unknown id.
+export class NotFoundError extends Error {}

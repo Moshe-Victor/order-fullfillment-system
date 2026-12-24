@@ -64,3 +64,14 @@ test("someone with two roles can open the pages of both", () => {
     "users",
   ]);
 });
+
+test.each([
+  ["sales", false],
+  ["fulfilment", false],
+  ["manager", true],
+  ["admin", false],
+])("whether the %s role can change prices: %s", (role, allowed) => {
+  const user = User.create({ ...valid, roles: [role] });
+
+  expect(user.can("change-prices")).toBe(allowed);
+});
