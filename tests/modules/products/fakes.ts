@@ -51,6 +51,10 @@ export class InMemoryProductRepository implements ProductRepository {
     return this.products.find((product) => product.id === id) ?? null;
   }
 
+  async add(product: Product) {
+    this.products = [...this.products, product];
+  }
+
   async savePrice(changed: Product) {
     this.products = this.products.map((product) =>
       product.id === changed.id ? changed : product,

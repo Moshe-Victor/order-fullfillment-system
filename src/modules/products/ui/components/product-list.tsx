@@ -3,12 +3,12 @@
 import type { ColDef } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import type { ProductSummary } from "@/modules/products/application/dtos/product-summary.dto";
 import { searchProducts } from "@/modules/products/application/search-products";
 import { formatPence } from "@/shared/domain/money";
+import { useSearchInAddress } from "@/shared/hooks/use-search-in-address";
 import { gridTheme } from "@/shared/lib/grid";
 import { Input } from "@/shared/ui/input";
 
@@ -54,25 +54,11 @@ const columns: ColDef<ProductSummary>[] = [
 
 // The products table, with a search box that narrows it down as you type.
 export function ProductList({ products }: { products: ProductSummary[] }) {
-  const searchInAddress = useSearchParams().get("search") ?? "";
-  const [search, setSearch] = useState(searchInAddress);
+  const [search, setSearch] = useSearchInAddress();
   const found = useMemo(
     () => searchProducts(products, search),
     [products, search],
   );
-
-  // Keeps the search in the page's address, so it's still there after opening a product and going
-  // back. It waits for a pause in the typing, because browsers limit how often the address changes.
-  useEffect(() => {
-    if (search === searchInAddress) return;
-
-    const timer = setTimeout(() => {
-      const query = search ? `?${new URLSearchParams({ search })}` : "";
-      window.history.replaceState(null, "", window.location.pathname + query);
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [search, searchInAddress]);
 
   return (
     <div className="space-y-3">

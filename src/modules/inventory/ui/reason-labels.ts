@@ -1,0 +1,9 @@
+import type { StockChangeReason } from "@/modules/inventory/domain/reasons";
+
+export const reasonLabels: Record<StockChangeReason, string> = {
+  "sold-in-shop": "Sold in shop",
+  damaged: "Damaged",
+  "stock-arrived": "New stock arrived",
+  miscounted: "Miscounted",
+  "starting-stock": "Starting stock",
+};

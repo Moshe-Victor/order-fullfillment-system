@@ -67,13 +67,67 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"stock_changes": {
+                  Row: {
+                    "changed_at": string,"changed_by": string | null,"changed_by_name": string,"id": string,"location_id": string,"note": string,"on_hand_after": number,"quantity": number,"reason": string,"variant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changed_at"?: string,"changed_by"?: string | null,"changed_by_name"?: string,"id"?: string,"location_id": string,"note"?: string,"on_hand_after"?: number,"quantity": number,"reason": string,"variant_id": string
+                  }
+                  Update: {
+                    "changed_at"?: string,"changed_by"?: string | null,"changed_by_name"?: string,"id"?: string,"location_id"?: string,"note"?: string,"on_hand_after"?: number,"quantity"?: number,"reason"?: string,"variant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stock_changes_changed_by_fkey"
+      columns: ["changed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_changes_variant_id_location_id_fkey"
+      columns: ["variant_id","location_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["variant_id","location_id"]
+    }
+                  ]
+                },"stock_levels": {
+                  Row: {
+                    "location_id": string,"on_hand": number,"variant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "location_id": string,"on_hand"?: number,"variant_id": string
+                  }
+                  Update: {
+                    "location_id"?: string,"on_hand"?: number,"variant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stock_levels_location_id_fkey"
+      columns: ["location_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_levels_variant_id_fkey"
+      columns: ["variant_id"]
+isOneToOne: false
+      referencedRelation: "product_variants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "add_product":
+{ Args: { "category": string,"id": string,"name": string,"price_pence": number,"variants": Json }; Returns: undefined
+                           }
           }
           Enums: {
             [_ in never]: never

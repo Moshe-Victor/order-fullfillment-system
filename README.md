@@ -2,7 +2,7 @@
 
 A web app for a made-up clothing business. It will manage products, customers, stock, sales orders and transfers between locations.
 
-So far, people can sign in and see the pages their role allows. The Products page lists 200 made-up products with search, and the manager can change their prices. The Stock page lists the three places that hold stock. The other pages are empty. All sample data is made up.
+So far, people can sign in and see the pages their role allows. The Products page lists 200 made-up products with search, and the manager can change their prices and add new products. The Stock page shows how many of each size and colour the warehouse and two shops have. The manager can adjust those numbers, and every change is kept in a history. The other pages are empty. All sample data is made up.
 
 ## Run it on a Mac
 
@@ -55,7 +55,7 @@ You'll see a message saying the database isn't connected yet, and you can't sign
 | `pnpm check:architecture` | Checks that files only import what the folder rules allow         |
 | `pnpm db:types`           | Updates the TypeScript description of the database (needs Docker) |
 
-Before the first `pnpm test:e2e`, download the test browser with `pnpm exec playwright install chromium`.
+Before the first `pnpm test:e2e`, download the test browser with `pnpm exec playwright install chromium`. The tests that adjust stock or add a product are skipped on your online database, because the app can't delete what they leave behind.
 
 GitHub runs lint, typecheck, check:architecture, test, build and test:e2e on every pull request.
 

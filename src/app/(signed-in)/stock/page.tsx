@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 
 import { requireAccess } from "@/app/access";
-import { createListLocationsUseCase } from "@/composition/inventory";
+import {
+  createListLocationsUseCase,
+  createListStockUseCase,
+} from "@/composition/inventory";
 import { LocationList } from "@/modules/inventory/ui/components/location-list";
+import { StockList } from "@/modules/inventory/ui/components/stock-list";
 import { PageHeading } from "@/shared/layout/page-heading";
 
 export const metadata: Metadata = { title: "Stock" };
@@ -10,15 +14,26 @@ export const metadata: Metadata = { title: "Stock" };
 export default async function StockPage() {
   await requireAccess("stock");
 
-  const listLocations = await createListLocationsUseCase();
+  const [listLocations, listStock] = await Promise.all([
+    createListLocationsUseCase(),
+    createListStockUseCase(),
+  ]);
+  const [locations, { items, totals }] = await Promise.all([
+    listLocations.execute(),
+    listStock.execute(),
+  ]);
 
   return (
     <div className="space-y-6">
       <PageHeading
         title="Stock"
-        description="The places that hold your stock."
+        description="What each location has. Select a product to see its history."
       />
-      <LocationList locations={await listLocations.execute()} />
+      <LocationList locations={locations} counts={totals} />
+      <StockList
+        items={items}
+        locations={locations.map(({ id, name }) => ({ id, name }))}
+      />
     </div>
   );
 }

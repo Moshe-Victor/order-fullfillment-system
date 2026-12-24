@@ -8,3 +8,6 @@ export class AuthenticationError extends Error {}
 
 // The thing asked for doesn't exist, such as a product with an unknown id.
 export class NotFoundError extends Error {}
+
+// Something already saved gets in the way, such as another product with the same name.
+export class ConflictError extends Error {}
