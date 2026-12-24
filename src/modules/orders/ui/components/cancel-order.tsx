@@ -11,12 +11,15 @@ export interface CancelOrderState {
 // Cancels an order. It asks first, because a cancelled order can't be brought back.
 export function CancelOrder({
   orderNumber,
-  freesStockAt,
+  isConfirmed,
+  reportedMissing,
   action,
 }: {
   orderNumber: number;
-  // The location that has its items set aside. Null for a draft, which has none.
-  freesStockAt: string | null;
+  // A draft has no items set aside.
+  isConfirmed: boolean;
+  // Whether staff have said they can't find some of its items.
+  reportedMissing: boolean;
   action: (state: CancelOrderState) => Promise<CancelOrderState>;
 }) {
   const [isAsking, setIsAsking] = useState(false);
@@ -34,8 +37,12 @@ export function CancelOrder({
     <section className="space-y-3 rounded-lg border border-destructive/50 p-4">
       <h2 className="text-lg font-medium">Cancel order {orderNumber}?</h2>
       <p className="text-sm text-muted-foreground">
-        {freesStockAt &&
-          `Its items at ${freesStockAt} can then be promised to other orders. If the customer has paid, refund them separately, because this app doesn't handle payments. `}
+        {isConfirmed &&
+          "Its items can then be promised to other orders, and any transfer that hasn't been sent is cancelled too. "}
+        {reportedMissing &&
+          "The items that couldn't be found are taken off the stock. "}
+        {isConfirmed &&
+          "If the customer has paid, refund them separately, because this app doesn't handle payments. "}
         You can&apos;t undo this.
       </p>
       {state.error && (

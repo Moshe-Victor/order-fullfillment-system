@@ -3,18 +3,40 @@ import type {
   OrderMethod,
   OrderTotals,
 } from "@/modules/orders/domain/order-totals";
-import type { OrderStatus } from "@/modules/orders/domain/order-status";
+import type {
+  LocationStock,
+  SupplyState,
+} from "@/modules/orders/domain/order-supply";
+import type {
+  OrderStatus,
+  OrderStep,
+} from "@/modules/orders/domain/order-status";
 import type { AddressInput } from "@/shared/domain/address";
 
 export interface OrderLine extends ItemChoice {
   quantity: number;
+  // These three are 0 for a draft. See SuppliedLine.
+  reservedQuantity: number;
+  missingQuantity: number;
+  comingQuantity: number;
 }
 
-// When an order reached a status, and who moved it there.
-export interface OrderStatusChange {
-  status: OrderStatus;
+// When an order reached a status or had missing items dealt with, and who did it.
+export interface OrderHistoryEntry {
+  step: OrderStep;
   by: string;
   at: Date;
+}
+
+// A transfer that brings some of an order's items to its sending location.
+export interface OrderTransfer {
+  id: string;
+  number: number;
+  status: "requested" | "sent" | "received" | "cancelled";
+  fromName: string;
+  itemCount: number;
+  // How many of them never arrived.
+  missingCount: number;
 }
 
 // An order as it's stored, with the names a page needs to show it.
@@ -35,12 +57,15 @@ export interface OrderRecord {
   createdBy: string;
   createdAt: Date;
   // Oldest first. Empty while it's a draft.
-  history: OrderStatusChange[];
+  history: OrderHistoryEntry[];
+  // Oldest first. Empty if everything was at the sending location.
+  transfers: OrderTransfer[];
 }
 
 export interface OrderDetails extends OrderRecord {
   totals: OrderTotals;
-  // How many of each item the sending location can still promise, by variant id. Null unless
-  // the order is a draft, because after that its items are already set aside.
-  available: Record<string, number> | null;
+  supplyState: SupplyState;
+  // What each location can still promise. Null unless someone has to decide with it: a draft can be
+  // confirmed, or missing items can be replaced.
+  stock: LocationStock[] | null;
 }

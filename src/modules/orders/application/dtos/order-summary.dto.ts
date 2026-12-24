@@ -1,3 +1,7 @@
+import type {
+  SuppliedLine,
+  SupplyState,
+} from "@/modules/orders/domain/order-supply";
 import type { OrderStatus } from "@/modules/orders/domain/order-status";
 import type { OrderMethod } from "@/modules/orders/domain/order-totals";
 
@@ -11,11 +15,12 @@ export interface OrderListRecord {
   // Where it's packed, or the shop it's collected from.
   sendingLocationName: string;
   createdAt: Date;
-  lines: { unitPricePence: number; quantity: number }[];
+  lines: (SuppliedLine & { unitPricePence: number })[];
 }
 
 // One line of the order list. It's plain data, so a page can send it to the browser.
 export interface OrderSummary extends Omit<OrderListRecord, "lines"> {
+  supplyState: SupplyState;
   // 2 T-shirts and 1 belt make 3.
   itemCount: number;
   totalPence: number;

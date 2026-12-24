@@ -1,5 +1,9 @@
 import type { FulfilmentStep } from "@/modules/orders/domain/order-progress";
-import type { OrderStatus } from "@/modules/orders/domain/order-status";
+import type { SupplyState } from "@/modules/orders/domain/order-supply";
+import type {
+  OrderStatus,
+  OrderStep,
+} from "@/modules/orders/domain/order-status";
 import type { OrderMethod } from "@/modules/orders/domain/order-totals";
 
 const statusLabels: Record<OrderStatus, string> = {
@@ -13,11 +17,32 @@ const statusLabels: Record<OrderStatus, string> = {
 };
 
 // Two statuses have another name when the customer collects the order.
-export function statusLabel(status: OrderStatus, method: OrderMethod): string {
+// An order that can't carry on yet says why instead.
+export function statusLabel(
+  status: OrderStatus,
+  method: OrderMethod,
+  supplyState: SupplyState = "ready",
+): string {
+  if (supplyState === "waiting") return "Waiting for stock";
+  if (supplyState === "items-missing") return "Items missing";
   if (method === "collection" && status === "packed") return "Ready to collect";
   if (method === "collection" && status === "delivered") return "Collected";
 
   return statusLabels[status];
+}
+
+// What an order's history calls each step.
+export function stepLabel(step: OrderStep, method: OrderMethod): string {
+  switch (step) {
+    case "items-missing":
+      return "Items reported missing";
+    case "items-found":
+      return "Missing items found";
+    case "items-replaced":
+      return "Missing items replaced";
+    default:
+      return statusLabel(step, method);
+  }
 }
 
 // What the button for each step says, and what the step means.

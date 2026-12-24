@@ -10,4 +10,5 @@ export const reasonLabels: Record<StockChangeReason, string> = {
   "order-collected": "Collected by a customer",
   "transfer-sent": "Sent to another location",
   "transfer-received": "Arrived from another location",
+  "not-found": "Couldn't be found",
 };

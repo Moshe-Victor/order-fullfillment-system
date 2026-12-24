@@ -1,5 +1,6 @@
 import type { OrderRepository } from "@/modules/orders/application/ports/order.repository";
 import { findNextStep } from "@/modules/orders/domain/order-progress";
+import { checkIsSupplied } from "@/modules/orders/domain/order-supply";
 import {
   ConflictError,
   NotFoundError,
@@ -30,6 +31,8 @@ export class MoveOrderOnUseCase {
 
     const next = findNextStep(order.status, order.method);
     if (!next) throw new ConflictError("This order has no next step.");
+
+    checkIsSupplied(order.status, order.lines);
 
     await this.orderRepository.changeStatus(id, version, next);
   }

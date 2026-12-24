@@ -37,6 +37,7 @@ export type Action =
   | "edit-orders"
   | "fulfil-orders"
   | "cancel-orders"
+  | "replace-missing-items"
   | "transfer-stock"
   | "check-missing-items";
 
@@ -50,6 +51,7 @@ export const actionsByRole: Record<Role, readonly Action[]> = {
     "edit-orders",
     "fulfil-orders",
     "cancel-orders",
+    "replace-missing-items",
     "transfer-stock",
     "check-missing-items",
   ],

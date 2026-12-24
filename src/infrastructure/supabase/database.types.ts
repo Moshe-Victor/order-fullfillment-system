@@ -35,14 +35,14 @@ export type Database = {
                   ]
                 },"order_items": {
                   Row: {
-                    "order_id": string,"quantity": number,"unit_price_pence": number | null,"variant_id": string
+                    "missing_quantity": number,"order_id": string,"quantity": number,"reserved_quantity": number,"unit_price_pence": number | null,"variant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "order_id": string,"quantity": number,"unit_price_pence"?: number | null,"variant_id": string
+                    "missing_quantity"?: number,"order_id": string,"quantity": number,"reserved_quantity"?: number,"unit_price_pence"?: number | null,"variant_id": string
                   }
                   Update: {
-                    "order_id"?: string,"quantity"?: number,"unit_price_pence"?: number | null,"variant_id"?: string
+                    "missing_quantity"?: number,"order_id"?: string,"quantity"?: number,"reserved_quantity"?: number,"unit_price_pence"?: number | null,"variant_id"?: string
                   }
                   Relationships: [
                     {
@@ -61,14 +61,14 @@ isOneToOne: false
                   ]
                 },"order_status_changes": {
                   Row: {
-                    "changed_at": string,"changed_by": string | null,"changed_by_name": string,"order_id": string,"status": string
+                    "changed_at": string,"changed_by": string | null,"changed_by_name": string,"id": number,"order_id": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "changed_at"?: string,"changed_by"?: string | null,"changed_by_name": string,"order_id": string,"status": string
+                    "changed_at"?: string,"changed_by"?: string | null,"changed_by_name": string,"id"?: never,"order_id": string,"status": string
                   }
                   Update: {
-                    "changed_at"?: string,"changed_by"?: string | null,"changed_by_name"?: string,"order_id"?: string,"status"?: string
+                    "changed_at"?: string,"changed_by"?: string | null,"changed_by_name"?: string,"id"?: never,"order_id"?: string,"status"?: string
                   }
                   Relationships: [
                     {
@@ -277,14 +277,14 @@ isOneToOne: false
                   ]
                 },"transfers": {
                   Row: {
-                    "from_location_id": string,"id": string,"needs_check": boolean,"number": number,"reason": string,"status": string,"to_location_id": string
+                    "from_location_id": string,"id": string,"needs_check": boolean,"number": number,"order_id": string | null,"reason": string,"status": string,"to_location_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "from_location_id": string,"id": string,"needs_check"?: boolean,"number"?: never,"reason": string,"status"?: string,"to_location_id": string
+                    "from_location_id": string,"id": string,"needs_check"?: boolean,"number"?: never,"order_id"?: string | null,"reason": string,"status"?: string,"to_location_id": string
                   }
                   Update: {
-                    "from_location_id"?: string,"id"?: string,"needs_check"?: boolean,"number"?: never,"reason"?: string,"status"?: string,"to_location_id"?: string
+                    "from_location_id"?: string,"id"?: string,"needs_check"?: boolean,"number"?: never,"order_id"?: string | null,"reason"?: string,"status"?: string,"to_location_id"?: string
                   }
                   Relationships: [
                     {
@@ -292,6 +292,12 @@ isOneToOne: false
       columns: ["from_location_id"]
 isOneToOne: false
       referencedRelation: "locations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transfers_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "transfers_to_location_id_fkey"
@@ -315,6 +321,12 @@ isOneToOne: false
                            },
 "receive_transfer":
 { Args: { "id": string,"items": Json }; Returns: boolean
+                           },
+"replace_missing_items":
+{ Args: { "id": string,"supplies": Json,"version": number }; Returns: boolean
+                           },
+"report_missing_items":
+{ Args: { "id": string,"items": Json,"version": number }; Returns: boolean
                            },
 "request_transfer":
 { Args: { "from_location_id": string,"id": string,"items": Json,"reason": string,"to_location_id": string }; Returns: undefined

@@ -16,10 +16,10 @@ import {
 } from "@/shared/domain/errors/domain.errors";
 
 const listColumns =
-  "id, number, status, reason, needs_check, from:locations!transfers_from_location_id_fkey (name), to:locations!transfers_to_location_id_fkey (name), transfer_items (quantity, received_quantity), transfer_steps (done_at)";
+  "id, number, status, reason, needs_check, from:locations!transfers_from_location_id_fkey (name), to:locations!transfers_to_location_id_fkey (name), orders (number), transfer_items (quantity, received_quantity), transfer_steps (done_at)";
 
 const transferColumns =
-  "id, number, status, reason, needs_check, from:locations!transfers_from_location_id_fkey (id, name), to:locations!transfers_to_location_id_fkey (id, name), transfer_items (quantity, received_quantity, product_variants (id, code, size, colour, products (name))), transfer_steps (step, done_by_name, done_at)";
+  "id, number, status, reason, needs_check, from:locations!transfers_from_location_id_fkey (id, name), to:locations!transfers_to_location_id_fkey (id, name), orders (id, number, status), transfer_items (quantity, received_quantity, product_variants (id, code, size, colour, products (name))), transfer_steps (step, done_by_name, done_at)";
 
 // Supabase sends at most 1,000 rows at a time, so a long list is read in pages.
 const pageSize = 1000;

@@ -12,7 +12,7 @@ Staff can request a transfer to or from the location where they work. They send 
 
 The database moves the stock itself in the same step as the status, in `private.move_transfer`, so a transfer is never half done. It checks all of these rules too.
 
-Transfers made automatically for an order come in a later stage.
+The database also makes transfers itself, for orders whose items are at another location: see the orders module's README. They work the same way, but show their order, and what arrives is set aside for it. If one is cancelled or arrives short, the manager is told that the order needs items from somewhere else.
 
 - `domain/`: the business rules
 - `application/`: the actions people can take

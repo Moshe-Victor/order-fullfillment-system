@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { requireAccess } from "@/app/access";
 import { createListOrdersUseCase } from "@/composition/orders";
+import { MissingItemsNotice } from "@/modules/orders/ui/components/missing-items-notice";
 import { OrderList } from "@/modules/orders/ui/components/order-list";
 import { PageHeading } from "@/shared/layout/page-heading";
 import { buttonVariants } from "@/shared/ui/button";
@@ -46,6 +47,9 @@ export default async function OrdersPage() {
           Create an order
         </Link>
       </div>
+      {user.can("replace-missing-items") && (
+        <MissingItemsNotice orders={orders} />
+      )}
       <OrderList orders={orders} />
     </div>
   );

@@ -1,7 +1,7 @@
 import type { OrderStatus } from "@/modules/orders/domain/order-status";
 import { ConflictError } from "@/shared/domain/errors/domain.errors";
 
-// One line of an order, and how many its sending location can still promise.
+// One line of an order, and how many all the locations together can still promise.
 export interface LineToReserve {
   productName: string;
   colour: string;
@@ -10,7 +10,7 @@ export interface LineToReserve {
   available: number;
 }
 
-// The lines that the sending location doesn't have enough for.
+// The lines that there isn't enough for anywhere.
 export function findShortages<Line extends LineToReserve>(
   lines: readonly Line[],
 ): Line[] {
@@ -23,7 +23,8 @@ export function describeShortage(line: LineToReserve): string {
   return `${productName}, ${colour}, ${size}: needs ${quantity}, and ${available} available`;
 }
 
-// Stops unless the order is a draft and its sending location has enough of everything.
+// Stops unless the order is a draft and there's enough of everything. If some of it is in another
+// location, a transfer brings it over: see order-supply.ts.
 export function checkCanConfirm(
   status: OrderStatus,
   lines: readonly LineToReserve[],

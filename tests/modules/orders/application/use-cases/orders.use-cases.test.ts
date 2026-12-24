@@ -7,7 +7,10 @@ import { EditOrderUseCase } from "@/modules/orders/application/use-cases/edit-or
 import { GetOrderUseCase } from "@/modules/orders/application/use-cases/get-order.use-case";
 import { GetOrderChoicesUseCase } from "@/modules/orders/application/use-cases/get-order-choices.use-case";
 import { ListOrdersUseCase } from "@/modules/orders/application/use-cases/list-orders.use-case";
+import { MarkItemsFoundUseCase } from "@/modules/orders/application/use-cases/mark-items-found.use-case";
 import { MoveOrderOnUseCase } from "@/modules/orders/application/use-cases/move-order-on.use-case";
+import { ReplaceMissingItemsUseCase } from "@/modules/orders/application/use-cases/replace-missing-items.use-case";
+import { ReportMissingItemsUseCase } from "@/modules/orders/application/use-cases/report-missing-items.use-case";
 import {
   ConflictError,
   NotFoundError,
@@ -26,6 +29,7 @@ import {
   orderId,
   shop,
   smallTshirt,
+  warehouse,
 } from "../../fakes";
 
 function setUp() {
@@ -50,6 +54,12 @@ function setUp() {
     editOrder: new EditOrderUseCase({ orderRepository, orderChoicesReader }),
     getOrder: new GetOrderUseCase({ orderRepository, availableStockReader }),
     listOrders: new ListOrdersUseCase({ orderRepository }),
+    reportMissing: new ReportMissingItemsUseCase({ orderRepository }),
+    markFound: new MarkItemsFoundUseCase({ orderRepository }),
+    replaceMissing: new ReplaceMissingItemsUseCase({
+      orderRepository,
+      availableStockReader,
+    }),
   };
 }
 
@@ -182,16 +192,17 @@ test("confirming a draft changes its status, sets its stock aside and records wh
   await createOrder.execute(deliveryInput);
   expect(await getOrder.execute(orderId)).toMatchObject({
     history: [],
-    available: { [mediumTshirt.variantId]: 10 },
+    stock: [{ name: "High Street Shop" }, { name: "Main Warehouse" }],
   });
 
   await confirmOrder.execute(orderId, seen);
 
-  expect(stock.available[mediumTshirt.variantId]).toBe(8);
+  expect(stock.atWarehouse[mediumTshirt.variantId]).toBe(8);
   expect(await getOrder.execute(orderId)).toMatchObject({
     status: "confirmed",
-    history: [{ status: "confirmed", by: "Priya Shah" }],
-    available: null,
+    history: [{ step: "confirmed", by: "Priya Shah" }],
+    stock: null,
+    supplyState: "ready",
     totals: { totalPence: 3195 },
   });
 });
@@ -202,16 +213,17 @@ test("an order stays a draft when there isn't enough of one item, and nothing is
     ...deliveryInput,
     items: [...deliveryInput.items, { variantId: belt.variantId, quantity: 3 }],
   });
-  stock.available[belt.variantId] = 2;
+  stock.atWarehouse[belt.variantId] = 1;
+  stock.atShop[belt.variantId] = 1;
 
   await expect(
     confirmOrder.execute(orderId, { version: 1, totalPence: 8745 }),
   ).rejects.toThrow("There isn't enough stock");
 
   expect(orderRepository.records[0].status).toBe("draft");
-  expect(stock.available).toMatchObject({
+  expect(stock.atWarehouse).toMatchObject({
     [mediumTshirt.variantId]: 10,
-    [belt.variantId]: 2,
+    [belt.variantId]: 1,
   });
 });
 
@@ -227,7 +239,7 @@ test.each([
   );
 
   expect(orderRepository.records[0].status).toBe("draft");
-  expect(stock.available[mediumTshirt.variantId]).toBe(10);
+  expect(stock.atWarehouse[mediumTshirt.variantId]).toBe(10);
 });
 
 test("a confirmed order can't be confirmed again or edited", async () => {
@@ -244,7 +256,7 @@ test("a confirmed order can't be confirmed again or edited", async () => {
     "can't be edited",
   );
 
-  expect(stock.available[mediumTshirt.variantId]).toBe(8);
+  expect(stock.atWarehouse[mediumTshirt.variantId]).toBe(8);
   expect(orderRepository.records[0].version).toBe(2);
 });
 
@@ -286,7 +298,7 @@ test.each([
 
     const order = await getOrder.execute(orderId);
     expect(order.status).toBe("delivered");
-    expect(order.history.map(({ status }) => status)).toEqual(statuses);
+    expect(order.history.map(({ step }) => step)).toEqual(statuses);
     await expect(moveOrderOn.execute(orderId, order.version)).rejects.toThrow(
       "no next step",
     );
@@ -318,14 +330,14 @@ test("cancelling frees the stock that was set aside, and only once", async () =>
   await createOrder.execute(deliveryInput);
   await confirmOrder.execute(orderId, seen);
   await moveOrderOn.execute(orderId, 2);
-  expect(stock.available[mediumTshirt.variantId]).toBe(8);
+  expect(stock.atWarehouse[mediumTshirt.variantId]).toBe(8);
 
   await cancelOrder.execute(orderId, 3);
   await expect(cancelOrder.execute(orderId, 4)).rejects.toThrow(
     "already been cancelled",
   );
 
-  expect(stock.available[mediumTshirt.variantId]).toBe(10);
+  expect(stock.atWarehouse[mediumTshirt.variantId]).toBe(10);
 });
 
 test("cancelling a draft leaves the stock alone, and it can't be confirmed or edited afterwards", async () => {
@@ -334,7 +346,7 @@ test("cancelling a draft leaves the stock alone, and it can't be confirmed or ed
 
   await cancelOrder.execute(orderId, 1);
 
-  expect(stock.available[mediumTshirt.variantId]).toBe(10);
+  expect(stock.atWarehouse[mediumTshirt.variantId]).toBe(10);
   await expect(
     confirmOrder.execute(orderId, { ...seen, version: 2 }),
   ).rejects.toThrow("has been cancelled");
@@ -364,4 +376,96 @@ test("an order that doesn't exist can't be moved on or cancelled", async () => {
 
   await expect(moveOrderOn.execute(orderId, 1)).rejects.toThrow(NotFoundError);
   await expect(cancelOrder.execute(orderId, 1)).rejects.toThrow(NotFoundError);
+});
+
+// Two T-shirts to collect from the shop, which has one of them.
+async function confirmWaitingOrder() {
+  const app = setUp();
+  app.stock.atShop[mediumTshirt.variantId] = 1;
+  await app.createOrder.execute(collectionInput);
+  await app.confirmOrder.execute(orderId, { version: 1, totalPence: 2800 });
+
+  return app;
+}
+
+test("items at another location are set aside there, and the order waits until they arrive", async () => {
+  const { stock, orderRepository, moveOrderOn, getOrder, listOrders } =
+    await confirmWaitingOrder();
+
+  expect(stock.atShop[mediumTshirt.variantId]).toBe(0);
+  expect(stock.atWarehouse[mediumTshirt.variantId]).toBe(9);
+  expect(await getOrder.execute(orderId)).toMatchObject({
+    status: "confirmed",
+    supplyState: "waiting",
+  });
+  expect(await listOrders.execute()).toMatchObject([
+    { supplyState: "waiting" },
+  ]);
+  await expect(moveOrderOn.execute(orderId, 2)).rejects.toThrow(
+    "still waiting for stock",
+  );
+
+  orderRepository.arrive(orderId, mediumTshirt.variantId, 1, 1);
+  await moveOrderOn.execute(orderId, 3);
+
+  expect(await getOrder.execute(orderId)).toMatchObject({
+    status: "picking",
+    supplyState: "ready",
+  });
+});
+
+test("when nothing arrives, the order stops until the manager gets the item from somewhere else", async () => {
+  const { stock, orderRepository, moveOrderOn, replaceMissing, getOrder } =
+    await confirmWaitingOrder();
+  orderRepository.arrive(orderId, mediumTshirt.variantId, 1, 0);
+
+  expect(await getOrder.execute(orderId)).toMatchObject({
+    supplyState: "items-missing",
+    stock: [{ name: "High Street Shop" }, { name: "Main Warehouse" }],
+  });
+  await expect(moveOrderOn.execute(orderId, 3)).rejects.toThrow(
+    "items are missing",
+  );
+
+  await replaceMissing.execute(orderId, 3, [
+    { variantId: mediumTshirt.variantId, fromLocationId: warehouse.id },
+  ]);
+
+  expect(stock.atWarehouse[mediumTshirt.variantId]).toBe(8);
+  expect((await getOrder.execute(orderId)).supplyState).toBe("waiting");
+  await expect(
+    replaceMissing.execute(orderId, 4, [
+      { variantId: mediumTshirt.variantId, fromLocationId: warehouse.id },
+    ]),
+  ).rejects.toThrow("nothing missing any more");
+});
+
+test("staff report an item they can't find, which stops the order until it turns up", async () => {
+  const {
+    orderRepository,
+    createOrder,
+    confirmOrder,
+    moveOrderOn,
+    reportMissing,
+    markFound,
+    getOrder,
+  } = setUp();
+  await createOrder.execute(deliveryInput);
+  await confirmOrder.execute(orderId, seen);
+  await moveOrderOn.execute(orderId, 2);
+  const missing = [{ variantId: mediumTshirt.variantId, quantity: 1 }];
+
+  await expect(reportMissing.execute(orderId, 2, missing)).rejects.toThrow(
+    ConflictError,
+  );
+  await reportMissing.execute(orderId, 3, missing);
+
+  expect((await getOrder.execute(orderId)).supplyState).toBe("items-missing");
+  await expect(moveOrderOn.execute(orderId, 4)).rejects.toThrow(ConflictError);
+
+  await markFound.execute(orderId, 4);
+  await expect(markFound.execute(orderId, 5)).rejects.toThrow(ConflictError);
+  await moveOrderOn.execute(orderId, 5);
+
+  expect(orderRepository.records[0].status).toBe("packed");
 });

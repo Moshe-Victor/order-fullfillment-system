@@ -31,6 +31,8 @@ export interface TransferDetails {
   reason: TransferReason;
   from: { id: string; name: string };
   to: { id: string; name: string };
+  // The order it was made for, or null if someone asked for it themselves.
+  order: { id: string; number: number; isCancelled: boolean } | null;
   // Fewer arrived than were sent, and the manager hasn't looked into it yet.
   needsCheck: boolean;
   lines: TransferLine[];

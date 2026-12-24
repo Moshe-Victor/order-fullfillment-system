@@ -2,15 +2,15 @@ import type { OrderLine } from "@/modules/orders/application/dtos/order-details.
 import { formatPence } from "@/shared/domain/money";
 import { cn } from "@/shared/lib/utils";
 
-// What's in an order, with the price of each line. For a draft, it also shows how many the sending
-// location can still promise.
+// What's in an order, with the price of each line. It can also show how many of each item are at the
+// sending location: what's available for a draft, or what's set aside for an order that's waiting.
 export function OrderLines({
   lines,
-  available,
+  here,
 }: {
   lines: OrderLine[];
-  // By variant id. Null once the order is confirmed.
-  available: Record<string, number> | null;
+  // `quantities` is by variant id. Null when there's nothing to show.
+  here: { heading: string; quantities: Record<string, number> } | null;
 }) {
   return (
     <div className="overflow-x-auto rounded-lg border">
@@ -20,8 +20,10 @@ export function OrderLines({
             <th className="px-4 py-2 font-medium">Item</th>
             <th className="px-4 py-2 text-right font-medium">Price</th>
             <th className="px-4 py-2 text-right font-medium">Quantity</th>
-            {available && (
-              <th className="px-4 py-2 text-right font-medium">Available</th>
+            {here && (
+              <th className="px-4 py-2 text-right font-medium">
+                {here.heading}
+              </th>
             )}
             <th className="px-4 py-2 text-right font-medium">Cost</th>
           </tr>
@@ -41,15 +43,15 @@ export function OrderLines({
               <td className="px-4 py-2 text-right tabular-nums">
                 {line.quantity}
               </td>
-              {available && (
+              {here && (
                 <td
                   className={cn(
                     "px-4 py-2 text-right tabular-nums",
-                    line.quantity > (available[line.variantId] ?? 0) &&
+                    line.quantity > (here.quantities[line.variantId] ?? 0) &&
                       "font-semibold text-destructive",
                   )}
                 >
-                  {available[line.variantId] ?? 0}
+                  {here.quantities[line.variantId] ?? 0}
                 </td>
               )}
               <td className="px-4 py-2 text-right tabular-nums">

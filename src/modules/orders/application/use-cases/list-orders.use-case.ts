@@ -1,5 +1,6 @@
 import type { OrderSummary } from "@/modules/orders/application/dtos/order-summary.dto";
 import type { OrderRepository } from "@/modules/orders/application/ports/order.repository";
+import { findSupplyState } from "@/modules/orders/domain/order-supply";
 import { calculateOrderTotals } from "@/modules/orders/domain/order-totals";
 
 export interface ListOrdersDependencies {
@@ -19,6 +20,7 @@ export class ListOrdersUseCase {
 
     return orders.map(({ lines, ...order }) => ({
       ...order,
+      supplyState: findSupplyState(order.status, lines),
       itemCount: lines.reduce((sum, { quantity }) => sum + quantity, 0),
       totalPence: calculateOrderTotals(order.method, lines).totalPence,
     }));
