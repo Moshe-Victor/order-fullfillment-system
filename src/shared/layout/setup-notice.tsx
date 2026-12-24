@@ -13,8 +13,8 @@ export function SetupNotice({ problems }: { problems: string[] }) {
       <div className="min-w-0 space-y-1 wrap-anywhere">
         <p className="font-medium">The database isn&apos;t connected yet</p>
         <p className="text-muted-foreground">
-          You can still look around. To connect Supabase later, follow
-          &ldquo;Connect Supabase&rdquo; in README.md. Settings to fix:
+          You can sign in once it is. Follow &ldquo;Connect Supabase&rdquo; in
+          README.md. Settings to fix:
         </p>
         <ul className="list-disc pl-5 text-muted-foreground">
           {problems.map((problem) => (

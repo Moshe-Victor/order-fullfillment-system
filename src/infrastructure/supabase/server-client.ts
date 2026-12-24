@@ -20,8 +20,8 @@ export async function createSupabaseServerClient() {
             cookieStore.set(name, value, options);
           }
         } catch {
-          // Pages can't save cookies while they are being drawn. When sign-in is built,
-          // src/proxy.ts will refresh them instead.
+          // Pages can't save cookies while they are being drawn. src/proxy.ts has already
+          // renewed them by then.
         }
       },
     },

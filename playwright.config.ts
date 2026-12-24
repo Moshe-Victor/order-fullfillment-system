@@ -1,4 +1,9 @@
+import { existsSync } from "node:fs";
+
 import { defineConfig, devices } from "@playwright/test";
+
+// The tests sign in with SAMPLE_USER_PASSWORD from this file.
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const isCI = Boolean(process.env.CI);
 

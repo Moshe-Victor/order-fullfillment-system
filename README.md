@@ -2,7 +2,7 @@
 
 A web app for a made-up clothing business. It will manage products, customers, stock, sales orders and transfers between locations.
 
-So far, the Stock page lists the three places that hold stock. The other pages are empty. All sample data is made up.
+So far, people can sign in and see the pages their role allows, and the Stock page lists the three places that hold stock. The other pages are empty. All sample data is made up.
 
 ## Run it on a Mac
 
@@ -38,7 +38,7 @@ You type these commands in the Terminal app.
 
 6. Open [http://localhost:3000](http://localhost:3000) in your browser. To stop the app, press Control + C in Terminal.
 
-You'll see a message saying the database isn't connected yet. To fix that, follow "Connect Supabase" below.
+You'll see a message saying the database isn't connected yet, and you can't sign in until it is. To fix that, follow "Connect Supabase" below.
 
 ## Commands
 
@@ -51,7 +51,7 @@ You'll see a message saying the database isn't connected yet. To fix that, follo
 | `pnpm format`             | Tidies the formatting for you                                     |
 | `pnpm typecheck`          | Checks that data is used consistently (TypeScript)                |
 | `pnpm test`               | Runs the quick tests                                              |
-| `pnpm test:e2e`           | Opens the app in a real browser and checks the home page          |
+| `pnpm test:e2e`           | Opens the app in a real browser, signs in and checks the pages    |
 | `pnpm check:architecture` | Checks that files only import what the folder rules allow         |
 | `pnpm db:types`           | Updates the TypeScript description of the database (needs Docker) |
 
@@ -90,20 +90,41 @@ Supabase is the online database where the app keeps its information. The Free pl
    pnpm supabase db push --remote
    ```
 
-7. Stop the app if it's running, start it again with `pnpm dev`, and open the Stock page.
+7. **Turn off public sign-ups**, so that only people you add have an account. In the dashboard, open **Authentication**, then **Sign In / Providers**, and switch off **Allow new users to sign up**.
+8. **Add the sample users**, as described below.
+9. Stop the app if it's running, start it again with `pnpm dev`, and sign in.
 
 When a later version adds database changes, run step 6 again.
 
 **Never share or commit `.env.local`, and never use a secret key in it.** Git is set up to ignore the file.
 
-### If the Stock page can't load
+### Sample users
+
+There is one made-up user for each role. They share one password, which you choose:
+
+| Email                   | Name        | Role                     |
+| ----------------------- | ----------- | ------------------------ |
+| `sales@example.com`     | Priya Shah  | Sales staff              |
+| `warehouse@example.com` | Tom Baker   | Warehouse and shop staff |
+| `manager@example.com`   | Grace Lewis | Manager                  |
+| `admin@example.com`     | Daniel Reed | Admin                    |
+
+To add them, open the **SQL Editor** in the Supabase dashboard. Paste this line with your own password of at least 12 characters, then everything in `supabase/sample-users.sql` below it, and select **Run**:
+
+```sql
+set sample.password = 'your password here';
+```
+
+Do the same again to change the password. Don't save it in the project's files, except in `.env.local` as `SAMPLE_USER_PASSWORD` if you want to run `pnpm test:e2e`.
+
+### If the app can't reach the database
 
 - **You haven't used it for a week or so.** Supabase pauses free projects that aren't used. Open the project in the Supabase dashboard and restore it. Your data is kept.
 - **You've just connected it.** Check that step 6 finished, and that both values in `.env.local` are from the same project.
 
 ### For developers: a local copy
 
-The checks on GitHub use a temporary database instead of the online one. To run the same thing yourself you need [Docker](https://www.docker.com), then `pnpm supabase start`. `pnpm db:types` reads this local copy.
+The checks on GitHub use a temporary database instead of the online one. To run the same thing yourself you need [Docker](https://www.docker.com), then `pnpm supabase start`. `.github/workflows/checks.yml` shows how to add the sample users to it. `pnpm db:types` reads this local copy.
 
 ## Where things are
 
