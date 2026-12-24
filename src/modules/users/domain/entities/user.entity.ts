@@ -9,6 +9,8 @@ import {
 import { ValidationError } from "@/shared/domain/errors/domain.errors";
 import { isUuid } from "@/shared/domain/validators/uuid.validator";
 
+const longestName = 100;
+
 interface UserProps {
   id: string;
   name: string;
@@ -46,17 +48,21 @@ export class User {
     if (!isUuid(id)) {
       throw new ValidationError("The user id must be a valid UUID.");
     }
-    if (!name) {
-      throw new ValidationError("The user name is required.");
+    if (!name || name.length > longestName) {
+      throw new ValidationError(
+        `Enter a name of up to ${longestName} letters.`,
+      );
     }
     if (roles.length === 0) {
-      throw new ValidationError("The user needs at least one role.");
+      throw new ValidationError("Choose at least one role.");
     }
     if (roles.length !== input.roles.length) {
       throw new ValidationError("The user has a role that is not valid.");
     }
     if (roles.includes("fulfilment") && !locationId) {
-      throw new ValidationError("Warehouse and shop staff need a location.");
+      throw new ValidationError(
+        "Choose where they work. Warehouse and shop staff need a location.",
+      );
     }
 
     return new User({ id, name, roles, locationId });
