@@ -3,6 +3,7 @@
 import type { ColDef } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 
 import type { TransferSummary } from "@/modules/transfers/application/dtos/transfer-summary.dto";
@@ -18,19 +19,23 @@ const columns: ColDef<TransferSummary>[] = [
     field: "number",
     headerName: "Transfer",
     flex: 1,
-    minWidth: 100,
+    minWidth: 115,
+    // The whole row opens the transfer too. The link shows that, and works from the keyboard.
     cellRenderer: ({ data }: { data: TransferSummary }) => (
-      <Link
-        href={`/transfers/${data.id}`}
-        aria-label={`Transfer ${data.number}`}
-        className="font-medium underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-current"
-      >
-        {data.number}
-      </Link>
+      <span className="flex justify-between gap-3">
+        <span className="font-medium tabular-nums">{data.number}</span>
+        <Link
+          href={`/transfers/${data.id}`}
+          aria-label={`Open transfer ${data.number}`}
+          className="font-medium underline underline-offset-4"
+        >
+          Open
+        </Link>
+      </span>
     ),
   },
-  { field: "fromName", headerName: "From", flex: 1.5, minWidth: 145 },
-  { field: "toName", headerName: "To", flex: 1.5, minWidth: 145 },
+  { field: "fromName", headerName: "From", flex: 1.5, minWidth: 140 },
+  { field: "toName", headerName: "To", flex: 1.5, minWidth: 143 },
   {
     field: "status",
     flex: 1.5,
@@ -43,25 +48,30 @@ const columns: ColDef<TransferSummary>[] = [
     headerName: "Items",
     type: "rightAligned",
     flex: 1,
-    minWidth: 75,
+    minWidth: 78,
   },
   {
     field: "reason",
     flex: 2,
-    minWidth: 200,
+    minWidth: 180,
+    // The longest reason goes onto a second line on a small screen.
+    wrapText: true,
+    autoHeight: true,
+    cellClass: "py-2.5! leading-5!",
     valueGetter: ({ data }) => data && reasonLabels[data.reason],
   },
   {
     field: "requestedAt",
     headerName: "Requested",
     flex: 1.5,
-    minWidth: 165,
+    minWidth: 160,
     valueFormatter: ({ value }) => formatDateAndTime(value),
   },
 ];
 
 // The transfer table, with a search box that narrows it down as you type.
 export function TransferList({ transfers }: { transfers: TransferSummary[] }) {
+  const router = useRouter();
   const [search, setSearch] = useSearchInAddress();
   const found = useMemo(
     () => searchTransfers(transfers, search),
@@ -100,6 +110,12 @@ export function TransferList({ transfers }: { transfers: TransferSummary[] }) {
             rowData={found}
             columnDefs={columns}
             getRowId={({ data }) => data.id}
+            rowClass="cursor-pointer"
+            onRowClicked={({ data, event }) => {
+              // The link opens itself, so that it can also open in a new tab.
+              if (!data || (event?.target as Element).closest("a")) return;
+              router.push(`/transfers/${data.id}`);
+            }}
           />
         </div>
       ) : (

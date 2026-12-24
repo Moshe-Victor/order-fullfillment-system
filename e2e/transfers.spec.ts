@@ -217,6 +217,18 @@ test("a transfer can be cancelled until it's sent, which frees its stock", async
   await page.getByRole("button", { name: "Cancel transfer" }).click();
   await page.getByRole("button", { name: "Yes, cancel this transfer" }).click();
   await expect(status(page)).toHaveText("Cancelled");
+  const transferAddress = page.url();
+  const number = (
+    await page.getByRole("heading", { level: 1 }).innerText()
+  ).replace("Transfer ", "");
+
+  // In the list, clicking anywhere on its row opens it, and so does its link.
+  await page.goto(`/transfers?search=${number}`);
+  await page.getByRole("gridcell", { name: "Cancelled" }).click();
+  await expect(page).toHaveURL(transferAddress);
+  await page.goto(`/transfers?search=${number}`);
+  await page.getByRole("link", { name: `Open transfer ${number}` }).click();
+  await expect(page).toHaveURL(transferAddress);
 
   await outOfDate.getByRole("button", { name: "Mark as sent" }).click();
   await expect(status(outOfDate)).toHaveText("Cancelled");
