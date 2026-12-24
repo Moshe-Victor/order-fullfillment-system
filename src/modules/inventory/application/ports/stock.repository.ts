@@ -12,5 +12,5 @@ export interface StockRepository {
   findHistory(variantId: string, limit: number): Promise<StockChange[]>;
   // Changes the number and adds to the history in one step. Gives the number that was saved, which
   // counts anything someone else changed a moment before. Throws a ConflictError if that left too few.
-  saveAdjustment(adjustment: StockAdjustment): Promise<StockLevel>;
+  saveAdjustment(adjustment: StockAdjustment): Promise<number>;
 }

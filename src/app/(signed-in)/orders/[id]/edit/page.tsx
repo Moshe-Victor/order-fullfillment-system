@@ -18,6 +18,7 @@ export default async function EditOrderPage({
   if (!user.can("edit-orders")) redirect("/no-access");
 
   const order = await loadOrder((await params).id);
+  if (order.status !== "draft") redirect(`/orders/${order.id}`);
   const getChoices = await createGetOrderChoicesUseCase();
 
   return (

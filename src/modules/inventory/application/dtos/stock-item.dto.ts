@@ -11,4 +11,6 @@ export interface StockItem {
   code: string;
   // How many are in each location, by the location's id.
   onHand: Record<string, number>;
+  // How many of those are set aside for confirmed orders, by the location's id.
+  reserved: Record<string, number>;
 }

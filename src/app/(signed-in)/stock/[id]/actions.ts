@@ -48,14 +48,14 @@ export async function adjustStock(
 
   try {
     const useCase = await createAdjustStockUseCase();
-    const level = await useCase.execute({
+    const onHand = await useCase.execute({
       ...details,
       quantity: direction === "add" ? quantity : -quantity,
     });
 
     revalidatePath("/stock", "layout");
 
-    return { message: `Saved. There are now ${level.onHand} there.` };
+    return { message: `Saved. There are now ${onHand} there.` };
   } catch (error) {
     if (
       error instanceof ValidationError ||

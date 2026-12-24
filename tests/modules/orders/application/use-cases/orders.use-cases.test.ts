@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 
+import { ConfirmOrderUseCase } from "@/modules/orders/application/use-cases/confirm-order.use-case";
 import { CreateOrderUseCase } from "@/modules/orders/application/use-cases/create-order.use-case";
 import { EditOrderUseCase } from "@/modules/orders/application/use-cases/edit-order.use-case";
 import { GetOrderUseCase } from "@/modules/orders/application/use-cases/get-order.use-case";
@@ -17,6 +18,7 @@ import {
   ben,
   deliveryInput,
   InMemoryOrderRepository,
+  InMemoryStock,
   mediumTshirt,
   orderChoicesReader,
   orderId,
@@ -25,17 +27,24 @@ import {
 } from "../../fakes";
 
 function setUp() {
-  const orderRepository = new InMemoryOrderRepository();
+  const stock = new InMemoryStock();
+  const orderRepository = new InMemoryOrderRepository(stock);
+  const availableStockReader = stock;
 
   return {
+    stock,
     orderRepository,
+    confirmOrder: new ConfirmOrderUseCase({
+      orderRepository,
+      availableStockReader,
+    }),
     createOrder: new CreateOrderUseCase({
       orderRepository,
       orderChoicesReader,
       idGenerator: { generate: () => orderId },
     }),
     editOrder: new EditOrderUseCase({ orderRepository, orderChoicesReader }),
-    getOrder: new GetOrderUseCase({ orderRepository }),
+    getOrder: new GetOrderUseCase({ orderRepository, availableStockReader }),
     listOrders: new ListOrdersUseCase({ orderRepository }),
   };
 }
@@ -159,4 +168,84 @@ test("the order form's choices come in a sensible order", async () => {
     "shop",
   ]);
   expect(choices.items).toEqual([smallTshirt, mediumTshirt, belt]);
+});
+
+// What the screen shows for deliveryInput: 2 T-shirts at £14.00, plus £3.95 delivery.
+const seen = { version: 1, totalPence: 3195 };
+
+test("confirming a draft changes its status, sets its stock aside and records who did it", async () => {
+  const { stock, createOrder, confirmOrder, getOrder } = setUp();
+  await createOrder.execute(deliveryInput);
+  expect(await getOrder.execute(orderId)).toMatchObject({
+    confirmed: null,
+    available: { [mediumTshirt.variantId]: 10 },
+  });
+
+  await confirmOrder.execute(orderId, seen);
+
+  expect(stock.available[mediumTshirt.variantId]).toBe(8);
+  expect(await getOrder.execute(orderId)).toMatchObject({
+    status: "confirmed",
+    confirmed: { by: "Priya Shah" },
+    available: null,
+    totals: { totalPence: 3195 },
+  });
+});
+
+test("an order stays a draft when there isn't enough of one item, and nothing is set aside", async () => {
+  const { stock, orderRepository, createOrder, confirmOrder } = setUp();
+  await createOrder.execute({
+    ...deliveryInput,
+    items: [...deliveryInput.items, { variantId: belt.variantId, quantity: 3 }],
+  });
+  stock.available[belt.variantId] = 2;
+
+  await expect(
+    confirmOrder.execute(orderId, { version: 1, totalPence: 8745 }),
+  ).rejects.toThrow("There isn't enough stock");
+
+  expect(orderRepository.records[0].status).toBe("draft");
+  expect(stock.available).toMatchObject({
+    [mediumTshirt.variantId]: 10,
+    [belt.variantId]: 2,
+  });
+});
+
+test.each([
+  ["the order was edited", { ...seen, version: 2 }],
+  ["a price changed", { ...seen, totalPence: 3095 }],
+])("doesn't confirm when %s since it was opened", async (_reason, stale) => {
+  const { stock, orderRepository, createOrder, confirmOrder } = setUp();
+  await createOrder.execute(deliveryInput);
+
+  await expect(confirmOrder.execute(orderId, stale)).rejects.toThrow(
+    ConflictError,
+  );
+
+  expect(orderRepository.records[0].status).toBe("draft");
+  expect(stock.available[mediumTshirt.variantId]).toBe(10);
+});
+
+test("a confirmed order can't be confirmed again or edited", async () => {
+  const { stock, orderRepository, createOrder, confirmOrder, editOrder } =
+    setUp();
+  await createOrder.execute(deliveryInput);
+  await confirmOrder.execute(orderId, seen);
+  const latest = { ...seen, version: 2 };
+
+  await expect(confirmOrder.execute(orderId, latest)).rejects.toThrow(
+    "already been confirmed",
+  );
+  await expect(editOrder.execute(orderId, 2, deliveryInput)).rejects.toThrow(
+    "can't be edited",
+  );
+
+  expect(stock.available[mediumTshirt.variantId]).toBe(8);
+  expect(orderRepository.records[0].version).toBe(2);
+});
+
+test("an order that doesn't exist can't be confirmed", async () => {
+  await expect(setUp().confirmOrder.execute(orderId, seen)).rejects.toThrow(
+    NotFoundError,
+  );
 });

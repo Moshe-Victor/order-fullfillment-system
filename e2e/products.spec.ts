@@ -108,9 +108,12 @@ test("the manager can add a product, which starts with no stock", async ({
   await expect(page.getByText("£12.50", { exact: true })).toBeVisible();
 
   await page.getByRole("link", { name: /^HAT-\d+-NVY-ONE$/ }).click();
+  // On hand, reserved and available are all 0 in all three locations.
   await expect(
-    page.getByRole("list", { name: "Locations" }).getByRole("listitem"),
-  ).toHaveText([/0items$/, /0items$/, /0items$/]);
+    page
+      .getByRole("table", { name: "Stock in each location" })
+      .getByRole("cell", { name: "0", exact: true }),
+  ).toHaveCount(9);
   await expect(page.getByText("It started with no stock.")).toBeVisible();
 });
 

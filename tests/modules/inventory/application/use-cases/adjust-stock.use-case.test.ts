@@ -14,8 +14,8 @@ import {
   warehouseId,
 } from "../../fakes";
 
-function setUp() {
-  const stockRepository = new InMemoryStockRepository([makeStockItem()]);
+function setUp(item = makeStockItem()) {
+  const stockRepository = new InMemoryStockRepository([item]);
 
   return {
     stockRepository,
@@ -34,9 +34,8 @@ const twoDamaged = {
 test("changes that location's number only, and records why", async () => {
   const { stockRepository, adjustStock } = setUp();
 
-  const level = await adjustStock.execute(twoDamaged);
+  expect(await adjustStock.execute(twoDamaged)).toBe(8);
 
-  expect(level.onHand).toBe(8);
   expect(await stockRepository.findItem(variantId)).toMatchObject({
     onHand: { [warehouseId]: 8, [shopId]: 3 },
   });
@@ -62,6 +61,17 @@ test.each([
   ).rejects.toThrow(ValidationError);
   expect(await stockRepository.findItem(variantId)).toEqual(makeStockItem());
   expect(stockRepository.history).toEqual([]);
+});
+
+test("stock set aside for orders can't be taken off", async () => {
+  // 10 are there, and 9 of them are promised.
+  const item = makeStockItem({ reserved: { [warehouseId]: 9, [shopId]: 0 } });
+  const { stockRepository, adjustStock } = setUp(item);
+
+  await expect(adjustStock.execute(twoDamaged)).rejects.toThrow(
+    "There are 10 there, but 9 of them are set aside for orders.",
+  );
+  expect(await stockRepository.findItem(variantId)).toEqual(item);
 });
 
 test("says so when the item doesn't exist", async () => {

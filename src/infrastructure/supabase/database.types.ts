@@ -35,14 +35,14 @@ export type Database = {
                   ]
                 },"order_items": {
                   Row: {
-                    "order_id": string,"quantity": number,"variant_id": string
+                    "order_id": string,"quantity": number,"unit_price_pence": number | null,"variant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "order_id": string,"quantity": number,"variant_id": string
+                    "order_id": string,"quantity": number,"unit_price_pence"?: number | null,"variant_id": string
                   }
                   Update: {
-                    "order_id"?: string,"quantity"?: number,"variant_id"?: string
+                    "order_id"?: string,"quantity"?: number,"unit_price_pence"?: number | null,"variant_id"?: string
                   }
                   Relationships: [
                     {
@@ -59,16 +59,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"orders": {
+                },"order_status_changes": {
                   Row: {
-                    "address_line1": string | null,"address_line2": string,"created_at": string,"created_by": string | null,"created_by_name": string,"customer_id": string,"id": string,"method": string,"number": number,"postcode": string | null,"sending_location_id": string,"status": string,"town": string | null,"version": number
+                    "changed_at": string,"changed_by": string | null,"changed_by_name": string,"order_id": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_line1"?: string | null,"address_line2"?: string,"created_at"?: string,"created_by"?: string | null,"created_by_name"?: string,"customer_id": string,"id": string,"method": string,"number"?: never,"postcode"?: string | null,"sending_location_id": string,"status"?: string,"town"?: string | null,"version"?: number
+                    "changed_at"?: string,"changed_by"?: string | null,"changed_by_name": string,"order_id": string,"status": string
                   }
                   Update: {
-                    "address_line1"?: string | null,"address_line2"?: string,"created_at"?: string,"created_by"?: string | null,"created_by_name"?: string,"customer_id"?: string,"id"?: string,"method"?: string,"number"?: never,"postcode"?: string | null,"sending_location_id"?: string,"status"?: string,"town"?: string | null,"version"?: number
+                    "changed_at"?: string,"changed_by"?: string | null,"changed_by_name"?: string,"order_id"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_status_changes_changed_by_fkey"
+      columns: ["changed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_status_changes_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"orders": {
+                  Row: {
+                    "address_line1": string | null,"address_line2": string,"created_at": string,"created_by": string | null,"created_by_name": string,"customer_id": string,"customer_name": string | null,"id": string,"method": string,"number": number,"postcode": string | null,"sending_location_id": string,"status": string,"town": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_line1"?: string | null,"address_line2"?: string,"created_at"?: string,"created_by"?: string | null,"created_by_name"?: string,"customer_id": string,"customer_name"?: string | null,"id": string,"method": string,"number"?: never,"postcode"?: string | null,"sending_location_id": string,"status"?: string,"town"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "address_line1"?: string | null,"address_line2"?: string,"created_at"?: string,"created_by"?: string | null,"created_by_name"?: string,"customer_id"?: string,"customer_name"?: string | null,"id"?: string,"method"?: string,"number"?: never,"postcode"?: string | null,"sending_location_id"?: string,"status"?: string,"town"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
@@ -167,14 +193,14 @@ isOneToOne: false
                   ]
                 },"stock_levels": {
                   Row: {
-                    "location_id": string,"on_hand": number,"variant_id": string
+                    "location_id": string,"on_hand": number,"reserved": number,"variant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "location_id": string,"on_hand"?: number,"variant_id": string
+                    "location_id": string,"on_hand"?: number,"reserved"?: number,"variant_id": string
                   }
                   Update: {
-                    "location_id"?: string,"on_hand"?: number,"variant_id"?: string
+                    "location_id"?: string,"on_hand"?: number,"reserved"?: number,"variant_id"?: string
                   }
                   Relationships: [
                     {
@@ -199,6 +225,9 @@ isOneToOne: false
           Functions: {
             "add_product":
 { Args: { "category": string,"id": string,"name": string,"price_pence": number,"variants": Json }; Returns: undefined
+                           },
+"confirm_order":
+{ Args: { "id": string,"items_pence": number,"version": number }; Returns: boolean
                            },
 "save_draft_order":
 { Args: { "address_line1"?: string,"address_line2"?: string,"customer_id": string,"id": string,"items": Json,"method": string,"postcode"?: string,"sending_location_id": string,"town"?: string,"version": number }; Returns: boolean

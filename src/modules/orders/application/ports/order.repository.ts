@@ -11,4 +11,8 @@ export interface OrderRepository {
   // `version` is the one that was opened for editing. Throws a ConflictError if someone else has
   // saved the order since then, so nobody's changes are lost.
   save(order: DraftOrder, version: number): Promise<void>;
+  // Fixes the prices, sets the stock aside and records who did it, all in one step. `itemsPence` is
+  // what the items add up to. Throws a ConflictError, and changes nothing, if someone else has
+  // changed the order, a price or the stock in the meantime.
+  confirm(id: string, version: number, itemsPence: number): Promise<void>;
 }

@@ -24,7 +24,7 @@ export default async function NewOrderPage({
       <BackLink href="/orders">All orders</BackLink>
       <PageHeading
         title="Create an order"
-        description="It's saved as a draft, which you can still change."
+        description="It's saved as a draft, which you can still change until you confirm it."
       />
       <OrderForm
         choices={await getChoices.execute()}

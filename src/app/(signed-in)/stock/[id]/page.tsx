@@ -10,8 +10,8 @@ import {
 } from "@/composition/inventory";
 import { historyLimit } from "@/modules/inventory/application/use-cases/get-stock-item.use-case";
 import { AdjustmentForm } from "@/modules/inventory/ui/components/adjustment-form";
-import { LocationList } from "@/modules/inventory/ui/components/location-list";
 import { StockHistory } from "@/modules/inventory/ui/components/stock-history";
+import { StockLevels } from "@/modules/inventory/ui/components/stock-levels";
 import { NotFoundError } from "@/shared/domain/errors/domain.errors";
 import { BackLink } from "@/shared/layout/back-link";
 import { PageHeading } from "@/shared/layout/page-heading";
@@ -55,7 +55,7 @@ export default async function StockItemPage({
         title={item.productName}
         description={`${item.colour}, ${item.size} (${item.code})`}
       />
-      <LocationList locations={locations} counts={item.onHand} />
+      <StockLevels item={item} locations={locationNames} />
       {user.can("adjust-stock") && (
         <AdjustmentForm
           locations={locationNames}
