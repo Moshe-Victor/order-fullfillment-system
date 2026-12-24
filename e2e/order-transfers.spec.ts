@@ -145,6 +145,22 @@ test("an item is ordered for collection from a shop that doesn't have it", async
   await page.reload();
   await expect(transfers(page)).toContainText("On its way");
   const transferName = await transfers(page).getByRole("link").innerText();
+
+  // The manager's dashboard shows both while they wait.
+  const orderName = await page.getByRole("heading", { level: 1 }).innerText();
+  await page.goto("/");
+  await expect(
+    page
+      .getByRole("region", { name: "Orders held up" })
+      .getByRole("listitem")
+      .filter({ hasText: orderName }),
+  ).toContainText("Waiting for stock");
+  await expect(
+    page
+      .getByRole("region", { name: "Transfers in transit" })
+      .getByRole("link", { name: transferName }),
+  ).toBeVisible();
+  await page.goto(orderAddress);
   await receive(page, transferName, item, 2);
 
   // It arrived, and nobody else can take it.

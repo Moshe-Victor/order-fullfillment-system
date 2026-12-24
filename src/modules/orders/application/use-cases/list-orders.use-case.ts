@@ -1,7 +1,6 @@
 import type { OrderSummary } from "@/modules/orders/application/dtos/order-summary.dto";
 import type { OrderRepository } from "@/modules/orders/application/ports/order.repository";
-import { findSupplyState } from "@/modules/orders/domain/order-supply";
-import { calculateOrderTotals } from "@/modules/orders/domain/order-totals";
+import { summariseOrder } from "@/modules/orders/application/summarise-order";
 
 export interface ListOrdersDependencies {
   orderRepository: OrderRepository;
@@ -18,11 +17,6 @@ export class ListOrdersUseCase {
   async execute(customerId?: string): Promise<OrderSummary[]> {
     const orders = await this.orderRepository.findAll(customerId);
 
-    return orders.map(({ lines, ...order }) => ({
-      ...order,
-      supplyState: findSupplyState(order.status, lines),
-      itemCount: lines.reduce((sum, { quantity }) => sum + quantity, 0),
-      totalPence: calculateOrderTotals(order.method, lines).totalPence,
-    }));
+    return orders.map(summariseOrder);
   }
 }

@@ -15,6 +15,8 @@ export interface OrderListRecord {
   // Where it's packed, or the shop it's collected from.
   sendingLocationName: string;
   createdAt: Date;
+  // Null while it's a draft, or if it was cancelled before it was confirmed.
+  confirmedAt: Date | null;
   lines: (SuppliedLine & { unitPricePence: number })[];
 }
 

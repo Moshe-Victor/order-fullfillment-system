@@ -17,6 +17,8 @@ The order's status stays Confirmed or Picking meanwhile, but the screens show wh
 
 Cancelling an order also cancels its transfers that haven't been sent. The ones already on their way arrive as ordinary stock.
 
+The dashboard uses `domain/order-overview.ts` to count the orders at each status and add up the ones confirmed today and in the last 7 days. Days are UK days, and cancelled orders are left out of the value.
+
 If two people change the same order, the second is told to look at it again, so nobody's changes are lost.
 
 - `domain/`: the business rules

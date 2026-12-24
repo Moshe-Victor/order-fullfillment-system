@@ -1,5 +1,6 @@
 import "server-only";
 
+import { SystemClock } from "@/infrastructure/clock/system.clock";
 import { CryptoIdGenerator } from "@/infrastructure/ids/crypto.id-generator";
 import { createSupabaseServerClient } from "@/infrastructure/supabase/server-client";
 import { SupabaseOrderRepository } from "@/modules/orders/adapters/repositories/supabase.order-repository";
@@ -11,6 +12,7 @@ import { CreateOrderUseCase } from "@/modules/orders/application/use-cases/creat
 import { EditOrderUseCase } from "@/modules/orders/application/use-cases/edit-order.use-case";
 import { GetOrderUseCase } from "@/modules/orders/application/use-cases/get-order.use-case";
 import { GetOrderChoicesUseCase } from "@/modules/orders/application/use-cases/get-order-choices.use-case";
+import { GetOrderOverviewUseCase } from "@/modules/orders/application/use-cases/get-order-overview.use-case";
 import { ListOrdersUseCase } from "@/modules/orders/application/use-cases/list-orders.use-case";
 import { MarkItemsFoundUseCase } from "@/modules/orders/application/use-cases/mark-items-found.use-case";
 import { MoveOrderOnUseCase } from "@/modules/orders/application/use-cases/move-order-on.use-case";
@@ -29,6 +31,13 @@ async function createDependencies() {
 
 export async function createListOrdersUseCase() {
   return new ListOrdersUseCase(await createDependencies());
+}
+
+export async function createGetOrderOverviewUseCase() {
+  return new GetOrderOverviewUseCase({
+    ...(await createDependencies()),
+    clock: new SystemClock(),
+  });
 }
 
 export async function createGetOrderUseCase() {

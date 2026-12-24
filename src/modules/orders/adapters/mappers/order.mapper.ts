@@ -220,9 +220,17 @@ export type OrderListRow = Pick<
       product_variants: { products: Pick<Tables<"products">, "price_pence"> };
     })[];
     transfers: ComingRow[];
+    order_status_changes: Pick<
+      Tables<"order_status_changes">,
+      "status" | "changed_at"
+    >[];
   };
 
 export function toOrderListRecord(row: OrderListRow): OrderListRecord {
+  const confirmed = row.order_status_changes.find(
+    ({ status }) => status === "confirmed",
+  );
+
   return {
     id: row.id,
     number: row.number,
@@ -231,6 +239,7 @@ export function toOrderListRecord(row: OrderListRow): OrderListRecord {
     method: toMethod(row.method),
     sendingLocationName: row.locations.name,
     createdAt: new Date(row.created_at),
+    confirmedAt: confirmed ? new Date(confirmed.changed_at) : null,
     lines: row.order_items.map((item) => ({
       unitPricePence:
         item.unit_price_pence ?? item.product_variants.products.price_pence,
