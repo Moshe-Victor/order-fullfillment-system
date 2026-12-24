@@ -1,11 +1,11 @@
 import type { StockItem } from "@/modules/inventory/application/dtos/stock-item.dto";
 
-// The three numbers for one size and colour in each location.
+// The numbers for one size and colour in each location.
 export function StockLevels({
   item,
   locations,
 }: {
-  item: Pick<StockItem, "onHand" | "reserved">;
+  item: Pick<StockItem, "onHand" | "reserved" | "inTransit" | "lowStockLevel">;
   locations: { id: string; name: string }[];
 }) {
   return (
@@ -21,6 +21,8 @@ export function StockLevels({
               <th className="px-4 py-2 text-right font-medium">On hand</th>
               <th className="px-4 py-2 text-right font-medium">Reserved</th>
               <th className="px-4 py-2 text-right font-medium">Available</th>
+              <th className="px-4 py-2 text-right font-medium">In transit</th>
+              <th className="px-4 py-2 text-right font-medium">Low at</th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -40,6 +42,12 @@ export function StockLevels({
                   <td className="px-4 py-2 text-right font-semibold tabular-nums">
                     {onHand - reserved}
                   </td>
+                  <td className="px-4 py-2 text-right tabular-nums">
+                    {item.inTransit[id] ?? 0}
+                  </td>
+                  <td className="px-4 py-2 text-right tabular-nums">
+                    {item.lowStockLevel[id] ?? 0}
+                  </td>
                 </tr>
               );
             })}
@@ -48,7 +56,9 @@ export function StockLevels({
       </div>
       <p className="text-sm text-muted-foreground">
         On hand is what&apos;s physically there. Reserved is set aside for
-        confirmed orders. Available is what you can still promise.
+        confirmed orders and requested transfers. Available is what you can
+        still promise. In transit is on its way there from another location. Low
+        at is the available number that puts it on the low-stock list.
       </p>
     </div>
   );

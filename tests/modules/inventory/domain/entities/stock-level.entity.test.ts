@@ -38,7 +38,7 @@ test("available is what's there minus what's set aside", () => {
   });
   expect(() => level.changeBy(-8)).toThrow(
     new ValidationError(
-      "You can't take off 8. There are 10 there, but 3 of them are set aside for orders.",
+      "You can't take off 8. There are 10 there, but 3 of them are set aside for orders or transfers.",
     ),
   );
 });

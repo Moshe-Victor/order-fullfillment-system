@@ -4,8 +4,12 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requireAccess } from "@/app/access";
-import { createAdjustStockUseCase } from "@/composition/inventory";
+import {
+  createAdjustStockUseCase,
+  createSetLowStockLevelUseCase,
+} from "@/composition/inventory";
 import type { AdjustmentFormState } from "@/modules/inventory/ui/components/adjustment-form";
+import type { LowStockLevelFormState } from "@/modules/inventory/ui/components/low-stock-level-form";
 import {
   ConflictError,
   NotFoundError,
@@ -66,4 +70,45 @@ export async function adjustStock(
     }
     throw error;
   }
+}
+
+const lowStockLevelSchema = z.object({
+  variantId: z.uuid(),
+  locationId: z.uuid({ error: "Choose a location." }),
+  level: z
+    .string()
+    .trim()
+    .regex(/^\d{1,6}$/, { error: "Enter a whole number, such as 3." })
+    .transform(Number),
+});
+
+export async function setLowStockLevel(
+  variantId: string,
+  _state: LowStockLevelFormState,
+  form: FormData,
+): Promise<LowStockLevelFormState> {
+  const user = await requireAccess("stock");
+  if (!user.can("adjust-stock")) {
+    return { error: "Only a manager can change low-stock levels." };
+  }
+
+  const input = lowStockLevelSchema.safeParse({
+    ...Object.fromEntries(form),
+    variantId,
+  });
+  if (!input.success) return { error: input.error.issues[0].message };
+
+  try {
+    const useCase = await createSetLowStockLevelUseCase();
+    await useCase.execute(input.data);
+  } catch (error) {
+    if (error instanceof ValidationError || error instanceof NotFoundError) {
+      return { error: error.message };
+    }
+    throw error;
+  }
+
+  revalidatePath("/stock", "layout");
+
+  return { message: `Saved. It's now low at ${input.data.level}.` };
 }

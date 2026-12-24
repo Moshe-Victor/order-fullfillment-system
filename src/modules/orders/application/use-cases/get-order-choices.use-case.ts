@@ -1,4 +1,4 @@
-import { compareItems } from "@/modules/orders/application/compare-items";
+import { compareItems } from "@/shared/domain/compare-items";
 import type { OrderChoices } from "@/modules/orders/application/dtos/order-form.dto";
 import type { OrderChoicesReader } from "@/modules/orders/application/ports/order-choices.reader";
 

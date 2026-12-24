@@ -13,4 +13,10 @@ export interface StockRepository {
   // Changes the number and adds to the history in one step. Gives the number that was saved, which
   // counts anything someone else changed a moment before. Throws a ConflictError if that left too few.
   saveAdjustment(adjustment: StockAdjustment): Promise<number>;
+  // Throws a NotFoundError if there is no such item or location.
+  saveLowStockLevel(
+    variantId: string,
+    locationId: string,
+    level: number,
+  ): Promise<void>;
 }

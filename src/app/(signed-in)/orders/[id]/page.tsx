@@ -19,7 +19,7 @@ import {
 } from "@/modules/orders/domain/order-progress";
 import { CancelOrder } from "@/modules/orders/ui/components/cancel-order";
 import { ConfirmOrder } from "@/modules/orders/ui/components/confirm-order";
-import { NextStep } from "@/modules/orders/ui/components/next-step";
+import { NextStep } from "@/shared/forms/next-step";
 import { OrderLines } from "@/modules/orders/ui/components/order-lines";
 import { OrderTimeline } from "@/modules/orders/ui/components/order-timeline";
 import { OrderTotalsList } from "@/modules/orders/ui/components/order-totals";

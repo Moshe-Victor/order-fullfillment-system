@@ -3,6 +3,7 @@ import type { StockItem } from "@/modules/inventory/application/dtos/stock-item.
 import type { StockRepository } from "@/modules/inventory/application/ports/stock.repository";
 import type { StockAdjustment } from "@/modules/inventory/domain/entities/stock-adjustment.entity";
 import { StockLevel } from "@/modules/inventory/domain/entities/stock-level.entity";
+import { NotFoundError } from "@/shared/domain/errors/domain.errors";
 
 export const warehouseId = "10000000-0000-4000-8000-000000000001";
 export const shopId = "10000000-0000-4000-8000-000000000002";
@@ -19,6 +20,9 @@ export function makeStockItem(change: Partial<StockItem> = {}): StockItem {
     code: "TSH-001-BLU-M",
     onHand: { [warehouseId]: 10, [shopId]: 3 },
     reserved: { [warehouseId]: 0, [shopId]: 0 },
+    requested: { [warehouseId]: 0, [shopId]: 0 },
+    inTransit: { [warehouseId]: 0, [shopId]: 0 },
+    lowStockLevel: { [warehouseId]: 10, [shopId]: 3 },
     ...change,
   };
 }
@@ -81,5 +85,18 @@ export class InMemoryStockRepository implements StockRepository {
     });
 
     return changed.onHand;
+  }
+
+  async saveLowStockLevel(id: string, locationId: string, level: number) {
+    if (!(await this.findLevel(id, locationId))) throw new NotFoundError();
+
+    this.items = this.items.map((item) =>
+      item.variantId === id
+        ? {
+            ...item,
+            lowStockLevel: { ...item.lowStockLevel, [locationId]: level },
+          }
+        : item,
+    );
   }
 }

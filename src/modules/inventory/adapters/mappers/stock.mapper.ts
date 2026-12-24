@@ -9,13 +9,27 @@ export type StockItemRow = Tables<"product_variants"> & {
   products: Pick<Tables<"products">, "name">;
   stock_levels: Pick<
     Tables<"stock_levels">,
-    "location_id" | "on_hand" | "reserved"
+    | "location_id"
+    | "on_hand"
+    | "reserved"
+    | "requested"
+    | "in_transit"
+    | "low_stock_level"
   >[];
 };
 
 export function toStockItem(row: StockItemRow): StockItem {
   if (!isSize(row.size)) {
     throw new ValidationError(`The size "${row.size}" is not valid.`);
+  }
+
+  // One number for every location, by the location's id.
+  function byLocation(
+    getNumber: (level: StockItemRow["stock_levels"][number]) => number,
+  ) {
+    return Object.fromEntries(
+      row.stock_levels.map((level) => [level.location_id, getNumber(level)]),
+    );
   }
 
   return {
@@ -25,18 +39,11 @@ export function toStockItem(row: StockItemRow): StockItem {
     colour: row.colour,
     size: row.size,
     code: row.code,
-    onHand: Object.fromEntries(
-      row.stock_levels.map(({ location_id, on_hand }) => [
-        location_id,
-        on_hand,
-      ]),
-    ),
-    reserved: Object.fromEntries(
-      row.stock_levels.map(({ location_id, reserved }) => [
-        location_id,
-        reserved,
-      ]),
-    ),
+    onHand: byLocation((level) => level.on_hand),
+    reserved: byLocation((level) => level.reserved),
+    requested: byLocation((level) => level.requested),
+    inTransit: byLocation((level) => level.in_transit),
+    lowStockLevel: byLocation((level) => level.low_stock_level),
   };
 }
 

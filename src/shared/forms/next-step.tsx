@@ -8,7 +8,7 @@ export interface NextStepState {
   error?: string;
 }
 
-// Moves a confirmed order one step further, such as from Picking to Packed.
+// The one button that moves an order or a transfer to its next step, and what that step means.
 export function NextStep({
   button,
   explanation,

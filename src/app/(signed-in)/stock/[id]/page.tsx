@@ -3,13 +3,17 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { requireAccess } from "@/app/access";
-import { adjustStock } from "@/app/(signed-in)/stock/[id]/actions";
+import {
+  adjustStock,
+  setLowStockLevel,
+} from "@/app/(signed-in)/stock/[id]/actions";
 import {
   createGetStockItemUseCase,
   createListLocationsUseCase,
 } from "@/composition/inventory";
 import { historyLimit } from "@/modules/inventory/application/use-cases/get-stock-item.use-case";
 import { AdjustmentForm } from "@/modules/inventory/ui/components/adjustment-form";
+import { LowStockLevelForm } from "@/modules/inventory/ui/components/low-stock-level-form";
 import { StockHistory } from "@/modules/inventory/ui/components/stock-history";
 import { StockLevels } from "@/modules/inventory/ui/components/stock-levels";
 import { NotFoundError } from "@/shared/domain/errors/domain.errors";
@@ -57,10 +61,16 @@ export default async function StockItemPage({
       />
       <StockLevels item={item} locations={locationNames} />
       {user.can("adjust-stock") && (
-        <AdjustmentForm
-          locations={locationNames}
-          action={adjustStock.bind(null, item.variantId)}
-        />
+        <>
+          <AdjustmentForm
+            locations={locationNames}
+            action={adjustStock.bind(null, item.variantId)}
+          />
+          <LowStockLevelForm
+            locations={locationNames}
+            action={setLowStockLevel.bind(null, item.variantId)}
+          />
+        </>
       )}
       <section className="space-y-3">
         <div>

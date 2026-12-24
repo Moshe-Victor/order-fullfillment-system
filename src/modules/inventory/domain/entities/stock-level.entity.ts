@@ -14,7 +14,7 @@ export class StockLevel {
   readonly variantId: string;
   readonly locationId: string;
   readonly onHand: number;
-  // How many of them are set aside for confirmed orders.
+  // How many of them are set aside for confirmed orders and requested transfers.
   readonly reserved: number;
 
   private constructor(props: StockLevelProps) {
@@ -58,7 +58,7 @@ export class StockLevel {
     if (this.available + quantity < 0) {
       throw new ValidationError(
         this.reserved > 0
-          ? `You can't take off ${-quantity}. There are ${this.onHand} there, but ${this.reserved} of them are set aside for orders.`
+          ? `You can't take off ${-quantity}. There are ${this.onHand} there, but ${this.reserved} of them are set aside for orders or transfers.`
           : `You can't take off ${-quantity}, because there are only ${this.onHand} there.`,
       );
     }

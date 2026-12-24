@@ -74,9 +74,15 @@ export class User {
   // Warehouse and shop staff only pick, pack and send orders where they work. A manager can do it
   // everywhere.
   canFulfilAt(locationId: string): boolean {
-    return (
-      this.can("fulfil-orders") &&
-      (this.roles.includes("manager") || this.locationId === locationId)
-    );
+    return this.can("fulfil-orders") && this.worksAt(locationId);
+  }
+
+  // The same goes for transfers: staff send them from where they work, and receive them there.
+  canTransferAt(locationId: string): boolean {
+    return this.can("transfer-stock") && this.worksAt(locationId);
+  }
+
+  private worksAt(locationId: string): boolean {
+    return this.roles.includes("manager") || this.locationId === locationId;
   }
 }

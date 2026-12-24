@@ -20,7 +20,7 @@ import {
   type OrderMethod,
 } from "@/modules/orders/domain/order-totals";
 import { OrderTotalsList } from "@/modules/orders/ui/components/order-totals";
-import { SearchPicker } from "@/modules/orders/ui/components/search-picker";
+import { SearchPicker } from "@/shared/forms/search-picker";
 import { methodLabels } from "@/modules/orders/ui/labels";
 import { formatPence } from "@/shared/domain/money";
 import { AddressFields, readAddress } from "@/shared/forms/address-fields";

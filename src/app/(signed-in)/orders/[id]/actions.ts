@@ -12,7 +12,7 @@ import {
 } from "@/composition/orders";
 import type { CancelOrderState } from "@/modules/orders/ui/components/cancel-order";
 import type { ConfirmOrderState } from "@/modules/orders/ui/components/confirm-order";
-import type { NextStepState } from "@/modules/orders/ui/components/next-step";
+import type { NextStepState } from "@/shared/forms/next-step";
 import {
   ConflictError,
   NotFoundError,

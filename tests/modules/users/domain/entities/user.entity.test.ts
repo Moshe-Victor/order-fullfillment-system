@@ -95,12 +95,16 @@ test.each([
   ["manager", true, true],
   ["admin", false, false],
 ])(
-  "whether the %s role can pack orders where they work: %s, and elsewhere: %s",
+  "whether the %s role can pack orders and move stock where they work: %s, and elsewhere: %s",
   (role, here, elsewhere) => {
     const user = User.create({ ...valid, roles: [role] });
 
     expect(user.canFulfilAt(valid.locationId)).toBe(here);
     expect(user.canFulfilAt("10000000-0000-4000-8000-000000000002")).toBe(
+      elsewhere,
+    );
+    expect(user.canTransferAt(valid.locationId)).toBe(here);
+    expect(user.canTransferAt("10000000-0000-4000-8000-000000000002")).toBe(
       elsewhere,
     );
   },
