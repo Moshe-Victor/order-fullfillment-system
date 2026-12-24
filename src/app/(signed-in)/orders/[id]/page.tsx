@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { requireAccess } from "@/app/access";
 import {
   cancelOrder,
   confirmOrder,
+  markItemsFound,
   moveOrderOn,
+  replaceMissingItems,
+  reportMissingItems,
 } from "@/app/(signed-in)/orders/[id]/actions";
 import { loadOrder } from "@/app/(signed-in)/orders/load-order";
 import {
@@ -17,11 +21,22 @@ import {
   findNextStep,
   isSetAside,
 } from "@/modules/orders/domain/order-progress";
+import {
+  canReportMissing,
+  countAvailable,
+  countUnsupplied,
+  findReplacementSources,
+  hasReportedMissing,
+  planSupply,
+} from "@/modules/orders/domain/order-supply";
 import { CancelOrder } from "@/modules/orders/ui/components/cancel-order";
 import { ConfirmOrder } from "@/modules/orders/ui/components/confirm-order";
 import { NextStep } from "@/shared/forms/next-step";
 import { OrderLines } from "@/modules/orders/ui/components/order-lines";
 import { OrderTimeline } from "@/modules/orders/ui/components/order-timeline";
+import { OrderTransfers } from "@/modules/orders/ui/components/order-transfers";
+import { ReplaceMissingItems } from "@/modules/orders/ui/components/replace-missing-items";
+import { ReportMissingItems } from "@/modules/orders/ui/components/report-missing-items";
 import { OrderTotalsList } from "@/modules/orders/ui/components/order-totals";
 import {
   describeStep,
@@ -44,9 +59,14 @@ export async function generateMetadata({
   return { title: `Order ${order.number}` };
 }
 
-function describeItems({ status, sendingLocation, history }: OrderDetails) {
+function describeItems(order: OrderDetails) {
+  const { status, sendingLocation, history, supplyState } = order;
+
   if (status === "draft") {
     return `A draft always uses today's prices. "Available" is how many ${sendingLocation.name} can still promise.`;
+  }
+  if (supplyState !== "ready") {
+    return `These prices are fixed. "Ready" is how many are set aside at ${sendingLocation.name} so far.`;
   }
   if (isSetAside(status)) {
     return `These prices are fixed, and the items are set aside at ${sendingLocation.name}.`;
@@ -54,19 +74,81 @@ function describeItems({ status, sendingLocation, history }: OrderDetails) {
   if (status !== "cancelled") {
     return `These prices are fixed, and the items have left ${sendingLocation.name}.`;
   }
-  return history.some((change) => change.status === "confirmed")
+  return history.some((change) => change.step === "confirmed")
     ? "These prices are fixed. The order was cancelled, so nothing is set aside for it."
     : "The order was cancelled before its prices were fixed, so these are today's.";
+}
+
+// How many of each item are at the sending location: free to promise to a draft, or ready for an
+// order that's still waiting. Everything is there once it's ready, so then there's nothing to show.
+function findItemsHere({ status, lines, stock, ...order }: OrderDetails) {
+  if (status === "draft") {
+    return {
+      heading: "Available",
+      quantities:
+        stock?.find(({ id }) => id === order.sendingLocation.id)?.available ??
+        {},
+    };
+  }
+  if (order.supplyState === "ready") return null;
+
+  return {
+    heading: "Ready",
+    quantities: Object.fromEntries(
+      lines.map(({ variantId, reservedQuantity, missingQuantity }) => [
+        variantId,
+        reservedQuantity - missingQuantity,
+      ]),
+    ),
+  };
+}
+
+function nameOf(line: { productName: string; colour: string; size: string }) {
+  return `${line.productName}, ${line.colour}, ${line.size}`;
+}
+
+// What confirming a draft would bring over from other locations.
+function describeTransfers({ lines, sendingLocation, stock }: OrderDetails) {
+  return planSupply(lines, sendingLocation.id, stock ?? [])
+    .filter(({ fromLocationId }) => fromLocationId !== sendingLocation.id)
+    .map(({ variantId, fromLocationId, quantity }) => {
+      const line = lines.find((item) => item.variantId === variantId)!;
+      const from = stock!.find(({ id }) => id === fromLocationId)!;
+
+      return `${quantity} × ${nameOf(line)}, from ${from.name}`;
+    });
+}
+
+// What the manager can choose from when items are missing.
+function findItemsToReplace({ lines, sendingLocation, stock }: OrderDetails) {
+  return lines
+    .filter((line) => countUnsupplied(line) > 0)
+    .map((line) => ({
+      variantId: line.variantId,
+      name: nameOf(line),
+      quantity: countUnsupplied(line),
+      sources: findReplacementSources(
+        line,
+        sendingLocation.id,
+        stock ?? [],
+      ).map(({ id, name, available }) => ({
+        id,
+        name,
+        available: available[line.variantId],
+      })),
+    }));
 }
 
 export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
   const user = await requireAccess("orders");
   const order = await loadOrder((await params).id);
-  const { available } = order;
+  const { supplyState, sendingLocation } = order;
   // Only a draft can still be changed or confirmed.
   const canChange = order.status === "draft" && user.can("edit-orders");
 
   const step = findNextStep(order.status, order.method);
+  const canFulfil = user.canFulfilAt(sendingLocation.id);
+  const reportedMissing = hasReportedMissing(order.lines);
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -89,7 +171,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
         <div>
           <dt className="text-muted-foreground">Status</dt>
           <dd className="font-medium">
-            {statusLabel(order.status, order.method)}
+            {statusLabel(order.status, order.method, supplyState)}
           </dd>
         </div>
         <div>
@@ -114,13 +196,13 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
           <dd className="wrap-anywhere">
             {order.address
               ? formatAddress(order.address)
-              : order.sendingLocation.name}
+              : sendingLocation.name}
           </dd>
         </div>
         {order.method === "delivery" && (
           <div>
             <dt className="text-muted-foreground">Send from</dt>
-            <dd>{order.sendingLocation.name}</dd>
+            <dd>{sendingLocation.name}</dd>
           </div>
         )}
       </dl>
@@ -131,19 +213,35 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
             {describeItems(order)}
           </p>
         </div>
-        <OrderLines lines={order.lines} available={available} />
+        <OrderLines lines={order.lines} here={findItemsHere(order)} />
         <OrderTotalsList totals={order.totals} />
       </section>
+      {order.transfers.length > 0 && (
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-lg font-medium">From other locations</h2>
+            <p className="text-sm text-muted-foreground">
+              These transfers bring the order&apos;s items to{" "}
+              {sendingLocation.name}.
+            </p>
+          </div>
+          <OrderTransfers
+            transfers={order.transfers}
+            canOpen={user.canOpen("transfers")}
+          />
+        </section>
+      )}
       {canChange && (
         <ConfirmOrder
           totalPence={order.totals.totalPence}
-          locationName={order.sendingLocation.name}
+          locationName={sendingLocation.name}
           shortages={findShortages(
             order.lines.map((line) => ({
               ...line,
-              available: available?.[line.variantId] ?? 0,
+              available: countAvailable(line.variantId, order.stock ?? []),
             })),
           ).map(describeShortage)}
+          transfers={describeTransfers(order)}
           action={confirmOrder.bind(
             null,
             order.id,
@@ -152,19 +250,60 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
           )}
         />
       )}
+      {supplyState === "waiting" && (
+        <Note>
+          Waiting for stock. Every order goes out complete, so{" "}
+          {order.status === "confirmed" ? "picking" : "packing"} can start once
+          everything has reached {sendingLocation.name}.
+        </Note>
+      )}
+      {supplyState === "items-missing" &&
+        (user.can("replace-missing-items") ? (
+          <ReplaceMissingItems
+            // Starts afresh when what's needed changes.
+            key={order.version}
+            items={findItemsToReplace(order)}
+            explanation={
+              reportedMissing
+                ? `Staff can't find these at ${sendingLocation.name}. Choose where to get others from, or cancel the order below. Either way, the ones that can't be found are taken off the stock.`
+                : `Fewer of these arrived than the order needs, or their transfer was cancelled. Choose where to get them from, or cancel the order below.`
+            }
+            action={replaceMissingItems.bind(null, order.id, order.version)}
+          />
+        ) : (
+          <Note>
+            Some items are missing. The manager has been told, and will get them
+            from somewhere else or cancel the order.
+          </Note>
+        ))}
+      {reportedMissing && canFulfil && (
+        <NextStep
+          title="Have they turned up?"
+          button="We've found them"
+          explanation="If the missing items turn up, the order can carry on as before."
+          action={markItemsFound.bind(null, order.id, order.version)}
+        />
+      )}
       {step &&
-        (user.canFulfilAt(order.sendingLocation.id) ? (
+        supplyState === "ready" &&
+        (canFulfil ? (
           <NextStep
-            {...describeStep(step, order.method, order.sendingLocation.name)}
+            {...describeStep(step, order.method, sendingLocation.name)}
             action={moveOrderOn.bind(null, order.id, order.version)}
           />
         ) : (
           user.can("fulfil-orders") && (
-            <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-              Staff at {order.sendingLocation.name} look after this order.
-            </p>
+            <Note>Staff at {sendingLocation.name} look after this order.</Note>
           )
         ))}
+      {canFulfil && canReportMissing(order.status, order.lines) && (
+        <ReportMissingItems
+          key={order.version}
+          lines={order.lines}
+          locationName={sendingLocation.name}
+          action={reportMissingItems.bind(null, order.id, order.version)}
+        />
+      )}
       <section className="space-y-3">
         <h2 className="text-lg font-medium">Order history</h2>
         <OrderTimeline
@@ -177,12 +316,20 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
       {canCancel(order.status) && user.can("cancel-orders") && (
         <CancelOrder
           orderNumber={order.number}
-          freesStockAt={
-            isSetAside(order.status) ? order.sendingLocation.name : null
-          }
+          isConfirmed={isSetAside(order.status)}
+          reportedMissing={reportedMissing}
           action={cancelOrder.bind(null, order.id, order.version)}
         />
       )}
     </div>
+  );
+}
+
+// Says what an order is waiting for, or who does the next step.
+function Note({ children }: { children: ReactNode }) {
+  return (
+    <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+      {children}
+    </p>
   );
 }

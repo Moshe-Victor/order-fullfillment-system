@@ -12,11 +12,14 @@ export interface CancelTransferState {
 export function CancelTransfer({
   transferNumber,
   fromName,
+  orderNumber,
   action,
 }: {
   transferNumber: number;
   // The location that has its items set aside.
   fromName: string;
+  // The order that's waiting for it, or null.
+  orderNumber: number | null;
   action: (state: CancelTransferState) => Promise<CancelTransferState>;
 }) {
   const [isAsking, setIsAsking] = useState(false);
@@ -34,8 +37,10 @@ export function CancelTransfer({
     <section className="space-y-3 rounded-lg border border-destructive/50 p-4">
       <h2 className="text-lg font-medium">Cancel transfer {transferNumber}?</h2>
       <p className="text-sm text-muted-foreground">
-        Its items stay at {fromName} and can be promised to someone else. You
-        can&apos;t undo this.
+        Its items stay at {fromName} and can be promised to someone else.{" "}
+        {orderNumber !== null &&
+          `Order ${orderNumber} needs them, so the manager is told to get them from somewhere else. `}
+        You can&apos;t undo this.
       </p>
       {state.error && (
         <p role="alert" className="text-sm text-destructive">

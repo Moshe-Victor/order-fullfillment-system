@@ -1,6 +1,7 @@
 import type { AvailableStockReader } from "@/modules/orders/application/ports/available-stock.reader";
 import type { OrderRepository } from "@/modules/orders/application/ports/order.repository";
 import { checkCanConfirm } from "@/modules/orders/domain/order-confirmation";
+import { countAvailable } from "@/modules/orders/domain/order-supply";
 import { calculateOrderTotals } from "@/modules/orders/domain/order-totals";
 import {
   ConflictError,
@@ -12,7 +13,8 @@ export interface ConfirmOrderDependencies {
   availableStockReader: AvailableStockReader;
 }
 
-// Confirms a draft order, which fixes its items and prices and sets its stock aside.
+// Confirms a draft order, which fixes its items and prices and sets its stock aside. If
+// some of it is in another location, that also requests a transfer.
 export class ConfirmOrderUseCase {
   private readonly orderRepository: OrderRepository;
   private readonly availableStockReader: AvailableStockReader;
@@ -31,15 +33,14 @@ export class ConfirmOrderUseCase {
     const order = await this.orderRepository.findById(id);
     if (!order) throw new NotFoundError("That order doesn't exist.");
 
-    const available = await this.availableStockReader.findAvailable(
-      order.sendingLocation.id,
+    const stock = await this.availableStockReader.findAvailable(
       order.lines.map(({ variantId }) => variantId),
     );
     checkCanConfirm(
       order.status,
       order.lines.map((line) => ({
         ...line,
-        available: available[line.variantId] ?? 0,
+        available: countAvailable(line.variantId, stock),
       })),
     );
 

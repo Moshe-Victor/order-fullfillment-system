@@ -12,7 +12,10 @@ import { EditOrderUseCase } from "@/modules/orders/application/use-cases/edit-or
 import { GetOrderUseCase } from "@/modules/orders/application/use-cases/get-order.use-case";
 import { GetOrderChoicesUseCase } from "@/modules/orders/application/use-cases/get-order-choices.use-case";
 import { ListOrdersUseCase } from "@/modules/orders/application/use-cases/list-orders.use-case";
+import { MarkItemsFoundUseCase } from "@/modules/orders/application/use-cases/mark-items-found.use-case";
 import { MoveOrderOnUseCase } from "@/modules/orders/application/use-cases/move-order-on.use-case";
+import { ReplaceMissingItemsUseCase } from "@/modules/orders/application/use-cases/replace-missing-items.use-case";
+import { ReportMissingItemsUseCase } from "@/modules/orders/application/use-cases/report-missing-items.use-case";
 
 async function createDependencies() {
   const supabase = await createSupabaseServerClient();
@@ -57,4 +60,16 @@ export async function createMoveOrderOnUseCase() {
 
 export async function createCancelOrderUseCase() {
   return new CancelOrderUseCase(await createDependencies());
+}
+
+export async function createReportMissingItemsUseCase() {
+  return new ReportMissingItemsUseCase(await createDependencies());
+}
+
+export async function createMarkItemsFoundUseCase() {
+  return new MarkItemsFoundUseCase(await createDependencies());
+}
+
+export async function createReplaceMissingItemsUseCase() {
+  return new ReplaceMissingItemsUseCase(await createDependencies());
 }

@@ -80,6 +80,7 @@ type TransferRow = Pick<
 export type TransferDetailsRow = TransferRow & {
   from: Pick<Tables<"locations">, "id" | "name">;
   to: Pick<Tables<"locations">, "id" | "name">;
+  orders: Pick<Tables<"orders">, "id" | "number" | "status"> | null;
   transfer_items: (Pick<
     Tables<"transfer_items">,
     "quantity" | "received_quantity"
@@ -97,6 +98,11 @@ export function toTransferDetails(row: TransferDetailsRow): TransferDetails {
     ...toStatusAndReason(row),
     from: row.from,
     to: row.to,
+    order: row.orders && {
+      id: row.orders.id,
+      number: row.orders.number,
+      isCancelled: row.orders.status === "cancelled",
+    },
     needsCheck: row.needs_check,
     lines: row.transfer_items.map((item) => ({
       ...toItem(item.product_variants),
@@ -120,6 +126,7 @@ export function toTransferDetails(row: TransferDetailsRow): TransferDetails {
 export type TransferSummaryRow = TransferRow & {
   from: Pick<Tables<"locations">, "name">;
   to: Pick<Tables<"locations">, "name">;
+  orders: Pick<Tables<"orders">, "number"> | null;
   transfer_items: Pick<
     Tables<"transfer_items">,
     "quantity" | "received_quantity"
@@ -133,6 +140,7 @@ export function toTransferSummary(row: TransferSummaryRow): TransferSummary {
     id: row.id,
     number: row.number,
     ...toStatusAndReason(row),
+    orderNumber: row.orders?.number ?? null,
     fromName: row.from.name,
     toName: row.to.name,
     itemCount: row.transfer_items.reduce(

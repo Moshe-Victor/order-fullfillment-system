@@ -9,6 +9,8 @@ export interface TransferSummary {
   number: number;
   status: TransferStatus;
   reason: TransferReason;
+  // The number of the order it was made for, or null.
+  orderNumber: number | null;
   fromName: string;
   toName: string;
   // 2 T-shirts and 1 belt make 3.

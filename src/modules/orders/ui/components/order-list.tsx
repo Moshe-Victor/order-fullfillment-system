@@ -35,7 +35,8 @@ const columns: ColDef<OrderSummary>[] = [
     field: "status",
     flex: 1,
     minWidth: 150,
-    valueGetter: ({ data }) => data && statusLabel(data.status, data.method),
+    valueGetter: ({ data }) =>
+      data && statusLabel(data.status, data.method, data.supplyState),
   },
   {
     colId: "method",

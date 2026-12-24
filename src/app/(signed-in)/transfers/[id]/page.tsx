@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { requireAccess } from "@/app/access";
@@ -32,13 +33,16 @@ export default async function TransferPage({
 }: PageProps<"/transfers/[id]">) {
   const user = await requireAccess("transfers");
   const transfer = await loadTransfer((await params).id);
-  const { id, number, status, from, to, lines } = transfer;
+  const { id, number, status, from, to, lines, order } = transfer;
   const missing = countMissing(lines);
 
   const itemsNote = {
     requested: `Set aside at ${from.name} until they're sent.`,
     sent: `In transit. They've left ${from.name}, and aren't in ${to.name}'s stock yet.`,
-    received: `Added to the stock at ${to.name}.`,
+    received:
+      order && !order.isCancelled
+        ? `Added to the stock at ${to.name}, and set aside for order ${order.number}.`
+        : `Added to the stock at ${to.name}.`,
     cancelled: "Cancelled before they were sent, so nothing is set aside.",
   }[status];
 
@@ -58,6 +62,20 @@ export default async function TransferPage({
           <dt className="text-muted-foreground">Reason</dt>
           <dd>{reasonLabels[transfer.reason]}</dd>
         </div>
+        {order && (
+          <div>
+            <dt className="text-muted-foreground">Made for</dt>
+            <dd>
+              <Link
+                href={`/orders/${order.id}`}
+                className="underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-current"
+              >
+                Order {order.number}
+              </Link>
+              {order.isCancelled && ", which has been cancelled"}
+            </dd>
+          </div>
+        )}
       </dl>
       <section className="space-y-3">
         <div>
@@ -110,6 +128,7 @@ export default async function TransferPage({
           <CancelTransfer
             transferNumber={number}
             fromName={from.name}
+            orderNumber={order?.number ?? null}
             action={cancelTransfer.bind(null, id)}
           />
         )}

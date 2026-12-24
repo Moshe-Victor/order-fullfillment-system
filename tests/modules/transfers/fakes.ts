@@ -98,6 +98,7 @@ export class InMemoryTransfers
   async findAll() {
     return this.records.map((record) => ({
       ...record,
+      orderNumber: record.order?.number ?? null,
       fromName: record.from.name,
       toName: record.to.name,
       itemCount: record.lines.reduce((sum, line) => sum + line.quantity, 0),
@@ -118,6 +119,7 @@ export class InMemoryTransfers
       reason: request.reason,
       from: [warehouse, shop].find(({ id }) => id === request.fromLocationId)!,
       to: [warehouse, shop].find(({ id }) => id === request.toLocationId)!,
+      order: null,
       needsCheck: false,
       lines: request.items.map(({ variantId, quantity }) => ({
         ...[tshirt, belt].find((item) => item.variantId === variantId)!,

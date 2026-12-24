@@ -1,6 +1,6 @@
-import type { OrderStatusChange } from "@/modules/orders/application/dtos/order-details.dto";
+import type { OrderHistoryEntry } from "@/modules/orders/application/dtos/order-details.dto";
 import type { OrderMethod } from "@/modules/orders/domain/order-totals";
-import { statusLabel } from "@/modules/orders/ui/labels";
+import { stepLabel } from "@/modules/orders/ui/labels";
 import { formatDateAndTime } from "@/shared/lib/dates";
 
 // Each step an order has been through, oldest first, with who did it and when.
@@ -13,12 +13,12 @@ export function OrderTimeline({
   method: OrderMethod;
   createdBy: string;
   createdAt: Date;
-  history: OrderStatusChange[];
+  history: OrderHistoryEntry[];
 }) {
   const steps = [
     { label: "Created", by: createdBy, at: createdAt },
-    ...history.map(({ status, by, at }) => ({
-      label: statusLabel(status, method),
+    ...history.map(({ step, by, at }) => ({
+      label: stepLabel(step, method),
       by,
       at,
     })),
@@ -29,9 +29,10 @@ export function OrderTimeline({
       aria-label="Order history"
       className="divide-y rounded-lg border text-sm"
     >
-      {steps.map(({ label, by, at }) => (
+      {steps.map(({ label, by, at }, index) => (
         <li
-          key={label}
+          // Items can go missing more than once, so the label isn't enough.
+          key={index}
           className="flex flex-wrap justify-between gap-x-4 px-4 py-2"
         >
           <span className="font-medium">{label}</span>

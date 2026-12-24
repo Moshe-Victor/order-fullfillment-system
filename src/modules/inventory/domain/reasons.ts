@@ -15,6 +15,7 @@ const automaticReasons = [
   "order-collected",
   "transfer-sent",
   "transfer-received",
+  "not-found",
 ] as const;
 
 export type StockChangeReason =

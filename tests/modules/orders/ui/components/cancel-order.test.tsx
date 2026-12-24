@@ -13,13 +13,16 @@ test("asks before cancelling, and shows why if it's refused", async () => {
   render(
     <CancelOrder
       orderNumber={1001}
-      freesStockAt="Main Warehouse"
+      isConfirmed
+      reportedMissing={false}
       action={action}
     />,
   );
 
   fireEvent.click(screen.getByRole("button", { name: "Cancel order" }));
-  expect(screen.getByText(/items at Main Warehouse/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/can then be promised to other orders/),
+  ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Keep the order" }));
   fireEvent.click(screen.getByRole("button", { name: "Cancel order" }));
   expect(action).not.toHaveBeenCalled();

@@ -42,7 +42,7 @@ export function OrderHistory({ orders }: { orders: OrderSummary[] }) {
                 {formatDateAndTime(order.createdAt)}
               </td>
               <td className="px-4 py-2">
-                {statusLabel(order.status, order.method)}
+                {statusLabel(order.status, order.method, order.supplyState)}
               </td>
               <td className="px-4 py-2 text-right tabular-nums">
                 {order.itemCount}

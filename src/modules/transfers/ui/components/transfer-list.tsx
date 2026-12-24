@@ -49,7 +49,11 @@ const columns: ColDef<TransferSummary>[] = [
     field: "reason",
     flex: 2,
     minWidth: 200,
-    valueGetter: ({ data }) => data && reasonLabels[data.reason],
+    valueGetter: ({ data }) =>
+      data &&
+      (data.orderNumber === null
+        ? reasonLabels[data.reason]
+        : `${reasonLabels[data.reason]} (order ${data.orderNumber})`),
   },
   {
     field: "requestedAt",

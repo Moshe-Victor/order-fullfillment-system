@@ -2,6 +2,7 @@ import type { Tables } from "@/infrastructure/supabase/database.types";
 import type {
   OrderLine,
   OrderRecord,
+  OrderTransfer,
 } from "@/modules/orders/application/dtos/order-details.dto";
 import type {
   CustomerChoice,
@@ -11,6 +12,7 @@ import type {
 import type { OrderListRecord } from "@/modules/orders/application/dtos/order-summary.dto";
 import {
   isOrderStatus,
+  isOrderStep,
   type OrderStatus,
 } from "@/modules/orders/domain/order-status";
 import type { OrderMethod } from "@/modules/orders/domain/order-totals";
@@ -93,17 +95,58 @@ function toCustomerName(row: CustomerNameRow): string {
   return row.customer_name ?? row.customers?.name ?? "";
 }
 
+function toTransferStatus(value: string): OrderTransfer["status"] {
+  if (
+    value !== "requested" &&
+    value !== "sent" &&
+    value !== "received" &&
+    value !== "cancelled"
+  ) {
+    throw new ValidationError(`The transfer status "${value}" is not valid.`);
+  }
+  return value;
+}
+
+type SupplyRow = Pick<
+  Tables<"order_items">,
+  "variant_id" | "quantity" | "reserved_quantity" | "missing_quantity"
+>;
+
+// Enough of an order's transfers to count what's still on its way.
+type ComingRow = Pick<Tables<"transfers">, "status"> & {
+  transfer_items: Pick<Tables<"transfer_items">, "variant_id" | "quantity">[];
+};
+
+function toSuppliedLine(item: SupplyRow, transfers: ComingRow[]) {
+  return {
+    quantity: item.quantity,
+    reservedQuantity: item.reserved_quantity,
+    missingQuantity: item.missing_quantity,
+    comingQuantity: transfers
+      .filter(({ status }) => status === "requested" || status === "sent")
+      .flatMap(({ transfer_items }) => transfer_items)
+      .filter(({ variant_id }) => variant_id === item.variant_id)
+      .reduce((sum, { quantity }) => sum + quantity, 0),
+  };
+}
+
 export type OrderRow = Omit<
   Tables<"orders">,
   "sending_location_id" | "created_by"
 > &
   CustomerNameRow & {
     locations: Pick<Tables<"locations">, "id" | "name">;
-    order_items: {
-      quantity: number;
+    order_items: (SupplyRow & {
       unit_price_pence: number | null;
       product_variants: ItemRow;
-    }[];
+    })[];
+    transfers: (Pick<Tables<"transfers">, "id" | "number" | "status"> & {
+      from: Pick<Tables<"locations">, "name">;
+      transfer_items: Pick<
+        Tables<"transfer_items">,
+        "variant_id" | "quantity" | "received_quantity"
+      >[];
+    })[];
     order_status_changes: Pick<
       Tables<"order_status_changes">,
       "status" | "changed_by_name" | "changed_at"
@@ -125,19 +168,44 @@ export function toOrderRecord(row: OrderRow): OrderRecord {
 
       return {
         ...choice,
+        ...toSuppliedLine(item, row.transfers),
         unitPricePence: item.unit_price_pence ?? choice.unitPricePence,
-        quantity: item.quantity,
       };
     }),
     createdBy: row.created_by_name,
     createdAt: new Date(row.created_at),
     history: row.order_status_changes
-      .map((change) => ({
-        status: toStatus(change.status),
-        by: change.changed_by_name,
-        at: new Date(change.changed_at),
-      }))
+      .map((change) => {
+        if (!isOrderStep(change.status)) {
+          throw new ValidationError(
+            `The order step "${change.status}" is not valid.`,
+          );
+        }
+
+        return {
+          step: change.status,
+          by: change.changed_by_name,
+          at: new Date(change.changed_at),
+        };
+      })
       .sort((a, b) => a.at.getTime() - b.at.getTime()),
+    transfers: row.transfers
+      .map(({ id, number, status, from, transfer_items }) => ({
+        id,
+        number,
+        status: toTransferStatus(status),
+        fromName: from.name,
+        itemCount: transfer_items.reduce(
+          (sum, { quantity }) => sum + quantity,
+          0,
+        ),
+        missingCount: transfer_items.reduce(
+          (sum, { quantity, received_quantity }) =>
+            sum + quantity - (received_quantity ?? quantity),
+          0,
+        ),
+      }))
+      .sort((a, b) => a.number - b.number),
   };
 }
 
@@ -147,11 +215,11 @@ export type OrderListRow = Pick<
 > &
   CustomerNameRow & {
     locations: Pick<Tables<"locations">, "name">;
-    order_items: {
-      quantity: number;
+    order_items: (SupplyRow & {
       unit_price_pence: number | null;
       product_variants: { products: Pick<Tables<"products">, "price_pence"> };
-    }[];
+    })[];
+    transfers: ComingRow[];
   };
 
 export function toOrderListRecord(row: OrderListRow): OrderListRecord {
@@ -166,7 +234,7 @@ export function toOrderListRecord(row: OrderListRow): OrderListRecord {
     lines: row.order_items.map((item) => ({
       unitPricePence:
         item.unit_price_pence ?? item.product_variants.products.price_pence,
-      quantity: item.quantity,
+      ...toSuppliedLine(item, row.transfers),
     })),
   };
 }

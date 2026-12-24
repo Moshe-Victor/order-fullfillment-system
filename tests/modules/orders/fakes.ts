@@ -1,4 +1,7 @@
-import type { OrderRecord } from "@/modules/orders/application/dtos/order-details.dto";
+import type {
+  OrderLine,
+  OrderRecord,
+} from "@/modules/orders/application/dtos/order-details.dto";
 import type {
   CustomerChoice,
   ItemChoice,
@@ -9,6 +12,7 @@ import type { AvailableStockReader } from "@/modules/orders/application/ports/av
 import type { OrderRepository } from "@/modules/orders/application/ports/order.repository";
 import type { OrderChoicesReader } from "@/modules/orders/application/ports/order-choices.reader";
 import type { DraftOrder } from "@/modules/orders/domain/entities/draft-order.entity";
+import { planSupply, type Supply } from "@/modules/orders/domain/order-supply";
 import type { OrderStatus } from "@/modules/orders/domain/order-status";
 import { ConflictError } from "@/shared/domain/errors/domain.errors";
 
@@ -88,21 +92,31 @@ export const orderChoicesReader: OrderChoicesReader = {
   findItems: async () => [belt, mediumTshirt, smallTshirt],
 };
 
-// How many of each item can still be promised. It's the same number for every location.
-export class InMemoryStock implements AvailableStockReader {
-  readonly available: Record<string, number> = {
-    [mediumTshirt.variantId]: 10,
-    [smallTshirt.variantId]: 10,
-    [belt.variantId]: 10,
-  };
+const tenOfEach = {
+  [mediumTshirt.variantId]: 10,
+  [smallTshirt.variantId]: 10,
+  [belt.variantId]: 10,
+};
 
-  async findAvailable(_locationId: string, variantIds: string[]) {
-    return Object.fromEntries(variantIds.map((id) => [id, this.available[id]]));
+// How many of each item every location can still promise.
+export class InMemoryStock implements AvailableStockReader {
+  readonly atWarehouse: Record<string, number> = { ...tenOfEach };
+  readonly atShop: Record<string, number> = { ...tenOfEach };
+
+  at(locationId: string) {
+    return locationId === shop.id ? this.atShop : this.atWarehouse;
+  }
+
+  async findAvailable() {
+    return [
+      { ...shop, available: { ...this.atShop } },
+      { ...warehouse, available: { ...this.atWarehouse } },
+    ];
   }
 }
 
 // Keeps orders in memory instead of a database. Like the database, it sets stock aside when an
-// order is confirmed, and frees it when the order is cancelled.
+// order is confirmed, wherever it is, and frees it when the order is cancelled.
 export class InMemoryOrderRepository implements OrderRepository {
   readonly records: OrderRecord[] = [];
   private readonly stock: InMemoryStock;
@@ -145,16 +159,20 @@ export class InMemoryOrderRepository implements OrderRepository {
     const order = this.records[index];
     if (order.version !== version) throw new ConflictError();
 
-    for (const { variantId, quantity } of order.lines) {
-      this.stock.available[variantId] -= quantity;
-    }
     this.records[index] = {
-      ...order,
+      ...this.supply(
+        order,
+        planSupply(
+          order.lines,
+          order.sendingLocation.id,
+          await this.stock.findAvailable(),
+        ),
+      ),
       version: version + 1,
       status: "confirmed",
       history: [
         {
-          status: "confirmed",
+          step: "confirmed",
           by: "Priya Shah",
           at: new Date("2026-12-24T12:30:00Z"),
         },
@@ -167,9 +185,14 @@ export class InMemoryOrderRepository implements OrderRepository {
     const order = this.records[index];
     if (order.version !== version) throw new ConflictError();
 
-    if (status === "cancelled" && order.status !== "draft") {
-      for (const { variantId, quantity } of order.lines) {
-        this.stock.available[variantId] += quantity;
+    if (status === "cancelled") {
+      for (const {
+        variantId,
+        reservedQuantity,
+        missingQuantity,
+      } of order.lines) {
+        this.stock.at(order.sendingLocation.id)[variantId] +=
+          reservedQuantity - missingQuantity;
       }
     }
     this.records[index] = {
@@ -178,9 +201,80 @@ export class InMemoryOrderRepository implements OrderRepository {
       status,
       history: [
         ...order.history,
-        { status, by: "Tom Baker", at: new Date("2026-12-24T13:00:00Z") },
+        { step: status, by: "Tom Baker", at: new Date("2026-12-24T13:00:00Z") },
       ],
     };
+  }
+
+  async reportMissing(
+    id: string,
+    version: number,
+    missing: { variantId: string; quantity: number }[],
+  ) {
+    this.changeLines(id, version, (line) => ({
+      ...line,
+      missingQuantity:
+        missing.find(({ variantId }) => variantId === line.variantId)
+          ?.quantity ?? 0,
+    }));
+  }
+
+  async replaceMissing(id: string, version: number, supplies: Supply[]) {
+    this.changeLines(id, version, (line) => ({
+      ...line,
+      reservedQuantity: line.reservedQuantity - line.missingQuantity,
+      missingQuantity: 0,
+    }));
+    const index = this.records.findIndex((order) => order.id === id);
+    this.records[index] = this.supply(this.records[index], supplies);
+  }
+
+  // What happens when some of an order's transfers arrive.
+  arrive(id: string, variantId: string, sent: number, received: number) {
+    const { version } = this.records.find((order) => order.id === id)!;
+
+    this.changeLines(id, version, (line) =>
+      line.variantId === variantId
+        ? {
+            ...line,
+            comingQuantity: line.comingQuantity - sent,
+            reservedQuantity: line.reservedQuantity + received,
+          }
+        : line,
+    );
+  }
+
+  private changeLines(
+    id: string,
+    version: number,
+    change: (line: OrderLine) => OrderLine,
+  ) {
+    const index = this.records.findIndex((order) => order.id === id);
+    const order = this.records[index];
+    if (order.version !== version) throw new ConflictError();
+
+    this.records[index] = {
+      ...order,
+      version: version + 1,
+      lines: order.lines.map(change),
+    };
+  }
+
+  // Takes the items off what each location can promise.
+  private supply(order: OrderRecord, supplies: Supply[]): OrderRecord {
+    const lines = order.lines.map((line) => ({ ...line }));
+
+    for (const { variantId, fromLocationId, quantity } of supplies) {
+      const line = lines.find((item) => item.variantId === variantId)!;
+      this.stock.at(fromLocationId)[variantId] -= quantity;
+      if (fromLocationId === order.sendingLocation.id) {
+        line.reservedQuantity += quantity;
+      } else {
+        line.comingQuantity += quantity;
+      }
+    }
+
+    return { ...order, lines };
   }
 
   private toRecord(
@@ -204,10 +298,14 @@ export class InMemoryOrderRepository implements OrderRepository {
           (item) => item.variantId === variantId,
         )!,
         quantity,
+        reservedQuantity: 0,
+        missingQuantity: 0,
+        comingQuantity: 0,
       })),
       createdBy: "Priya Shah",
       createdAt: new Date("2026-12-24T12:00:00Z"),
       history: [],
+      transfers: [],
     };
   }
 }
