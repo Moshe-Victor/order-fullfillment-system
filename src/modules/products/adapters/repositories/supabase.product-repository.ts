@@ -4,6 +4,7 @@ import type { Database } from "@/infrastructure/supabase/database.types";
 import { toProduct } from "@/modules/products/adapters/mappers/product.mapper";
 import type { ProductRepository } from "@/modules/products/application/ports/product.repository";
 import type { Product } from "@/modules/products/domain/entities/product.entity";
+import { ConflictError } from "@/shared/domain/errors/domain.errors";
 
 const productColumns =
   "id, name, category, price_pence, product_variants (id, code, size, colour)";
@@ -11,7 +12,10 @@ const productColumns =
 // Supabase sends at most 1,000 rows at a time, so a long list is read in pages.
 const pageSize = 1000;
 
-// Reads products from Supabase, and saves their prices.
+// PostgreSQL's code for "this value must be unique, and it's already there".
+const alreadyExists = "23505";
+
+// Reads products from Supabase, adds new ones and saves their prices.
 export class SupabaseProductRepository implements ProductRepository {
   private readonly supabase: SupabaseClient<Database>;
 
@@ -54,6 +58,32 @@ export class SupabaseProductRepository implements ProductRepository {
     }
 
     return data && toProduct(data);
+  }
+
+  async add(product: Product): Promise<void> {
+    const { error } = await this.supabase.rpc("add_product", {
+      id: product.id,
+      name: product.name,
+      category: product.category,
+      price_pence: product.pricePence,
+      variants: product.variants.map(({ id, code, size, colour }) => ({
+        id,
+        code,
+        size,
+        colour,
+      })),
+    });
+
+    if (error?.code === alreadyExists) {
+      throw new ConflictError(
+        "Someone else has just added a product with that name or code. Try again.",
+      );
+    }
+    if (error) {
+      throw new Error(`Couldn't add the product: ${error.message}`, {
+        cause: error,
+      });
+    }
   }
 
   async savePrice(product: Product): Promise<void> {

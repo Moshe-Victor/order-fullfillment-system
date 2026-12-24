@@ -1,7 +1,7 @@
 import type { ProductVariant } from "@/modules/products/domain/entities/product-variant.entity";
-import { sizes } from "@/modules/products/domain/sizes";
 import { ValidationError } from "@/shared/domain/errors/domain.errors";
 import { formatPence } from "@/shared/domain/money";
+import { compareSizes } from "@/shared/domain/sizes";
 import { isUuid } from "@/shared/domain/validators/uuid.validator";
 
 // The database has the same limit. It catches slips such as a missing decimal point.
@@ -34,7 +34,7 @@ export class Product {
       [...props.variants].sort(
         (a, b) =>
           a.colour.localeCompare(b.colour, "en-GB") ||
-          sizes.indexOf(a.size) - sizes.indexOf(b.size),
+          compareSizes(a.size, b.size),
       ),
     );
 

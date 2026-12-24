@@ -65,7 +65,12 @@ export default async function ProductPage({
         )}
       </section>
       <section className="space-y-3">
-        <h2 className="text-lg font-medium">Sizes and colours</h2>
+        <div>
+          <h2 className="text-lg font-medium">Sizes and colours</h2>
+          <p className="text-sm text-muted-foreground">
+            Select a code to see its stock.
+          </p>
+        </div>
         <VariantTable variants={product.variants} />
       </section>
     </div>

@@ -1,5 +1,5 @@
-import { isSize, type Size } from "@/modules/products/domain/sizes";
 import { ValidationError } from "@/shared/domain/errors/domain.errors";
+import { isSize, type Size } from "@/shared/domain/sizes";
 import { isUuid } from "@/shared/domain/validators/uuid.validator";
 
 interface ProductVariantProps {
