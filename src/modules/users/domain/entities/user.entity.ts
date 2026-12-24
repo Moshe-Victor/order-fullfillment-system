@@ -13,6 +13,7 @@ interface UserProps {
   id: string;
   name: string;
   roles: readonly Role[];
+  locationId: string | null;
 }
 
 // Someone who uses the app. `create()` is the only way to make one, so every user has a valid role.
@@ -20,17 +21,25 @@ export class User {
   readonly id: string;
   readonly name: string;
   readonly roles: readonly Role[];
+  // Where they work. Only warehouse and shop staff need one.
+  readonly locationId: string | null;
 
-  private constructor({ id, name, roles }: UserProps) {
+  private constructor({ id, name, roles, locationId }: UserProps) {
     this.id = id;
     this.name = name;
     this.roles = Object.freeze([...roles]);
+    this.locationId = locationId;
 
     Object.freeze(this);
   }
 
-  static create(input: { id: string; name: string; roles: string[] }): User {
-    const { id } = input;
+  static create(input: {
+    id: string;
+    name: string;
+    roles: string[];
+    locationId: string | null;
+  }): User {
+    const { id, locationId } = input;
     const name = input.name.trim();
     const roles = input.roles.filter(isRole);
 
@@ -46,8 +55,11 @@ export class User {
     if (roles.length !== input.roles.length) {
       throw new ValidationError("The user has a role that is not valid.");
     }
+    if (roles.includes("fulfilment") && !locationId) {
+      throw new ValidationError("Warehouse and shop staff need a location.");
+    }
 
-    return new User({ id, name, roles });
+    return new User({ id, name, roles, locationId });
   }
 
   // Someone with several roles can open everything that any of them allows.
@@ -57,5 +69,14 @@ export class User {
 
   can(action: Action): boolean {
     return this.roles.some((role) => actionsByRole[role].includes(action));
+  }
+
+  // Warehouse and shop staff only pick, pack and send orders where they work. A manager can do it
+  // everywhere.
+  canFulfilAt(locationId: string): boolean {
+    return (
+      this.can("fulfil-orders") &&
+      (this.roles.includes("manager") || this.locationId === locationId)
+    );
   }
 }

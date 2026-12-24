@@ -153,17 +153,23 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "id": string,"name": string,"roles": (string)[]
+                    "id": string,"location_id": string | null,"name": string,"roles": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "id": string,"name": string,"roles": (string)[]
+                    "id": string,"location_id"?: string | null,"name": string,"roles": (string)[]
                   }
                   Update: {
-                    "id"?: string,"name"?: string,"roles"?: (string)[]
+                    "id"?: string,"location_id"?: string | null,"name"?: string,"roles"?: (string)[]
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "profiles_location_id_fkey"
+      columns: ["location_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"stock_changes": {
                   Row: {

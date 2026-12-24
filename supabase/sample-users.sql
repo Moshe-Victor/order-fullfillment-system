@@ -15,11 +15,12 @@ begin
 
   for person in
     select * from (values
-      ('sales@example.com', 'Priya Shah', 'sales'),
-      ('warehouse@example.com', 'Tom Baker', 'fulfilment'),
-      ('manager@example.com', 'Grace Lewis', 'manager'),
-      ('admin@example.com', 'Daniel Reed', 'admin')
-    ) as people (email, name, role)
+      ('sales@example.com', 'Priya Shah', 'sales', null),
+      -- Warehouse and shop staff belong to one location.
+      ('warehouse@example.com', 'Tom Baker', 'fulfilment', 'Main Warehouse'),
+      ('manager@example.com', 'Grace Lewis', 'manager', null),
+      ('admin@example.com', 'Daniel Reed', 'admin', null)
+    ) as people (email, name, role, location)
   loop
     select id into person_id from auth.users where email = person.email;
 
@@ -52,9 +53,13 @@ begin
       where id = person_id;
     end if;
 
-    insert into public.profiles (id, name, roles)
-    values (person_id, person.name, array[person.role])
-    on conflict (id) do update set name = excluded.name, roles = excluded.roles;
+    insert into public.profiles (id, name, roles, location_id)
+    values (
+      person_id, person.name, array[person.role],
+      (select id from public.locations where name = person.location)
+    )
+    on conflict (id) do update
+    set name = excluded.name, roles = excluded.roles, location_id = excluded.location_id;
   end loop;
 end
 $$;

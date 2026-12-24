@@ -7,7 +7,7 @@ import { useMemo } from "react";
 
 import type { OrderSummary } from "@/modules/orders/application/dtos/order-summary.dto";
 import { searchOrders } from "@/modules/orders/application/search-orders";
-import { methodLabels, statusLabels } from "@/modules/orders/ui/labels";
+import { statusLabel } from "@/modules/orders/ui/labels";
 import { formatPence } from "@/shared/domain/money";
 import { useSearchInAddress } from "@/shared/hooks/use-search-in-address";
 import { formatDateAndTime } from "@/shared/lib/dates";
@@ -19,7 +19,7 @@ const columns: ColDef<OrderSummary>[] = [
     field: "number",
     headerName: "Order",
     flex: 1,
-    minWidth: 100,
+    minWidth: 80,
     cellRenderer: ({ data }: { data: OrderSummary }) => (
       <Link
         href={`/orders/${data.id}`}
@@ -30,40 +30,42 @@ const columns: ColDef<OrderSummary>[] = [
       </Link>
     ),
   },
-  { field: "customerName", headerName: "Customer", flex: 2, minWidth: 170 },
+  { field: "customerName", headerName: "Customer", flex: 2, minWidth: 135 },
   {
     field: "status",
     flex: 1,
-    minWidth: 100,
-    valueGetter: ({ data }) => data && statusLabels[data.status],
+    minWidth: 150,
+    valueGetter: ({ data }) => data && statusLabel(data.status, data.method),
   },
   {
-    field: "method",
+    colId: "method",
     headerName: "Delivery or collection",
-    flex: 1.5,
-    minWidth: 180,
-    valueGetter: ({ data }) => data && methodLabels[data.method],
+    flex: 2,
+    minWidth: 222,
+    valueGetter: ({ data }) =>
+      data &&
+      `${data.method === "delivery" ? "Delivery" : "Collection"}, ${data.sendingLocationName}`,
   },
   {
     field: "itemCount",
     headerName: "Items",
     type: "rightAligned",
     flex: 1,
-    minWidth: 90,
+    minWidth: 70,
   },
   {
     field: "totalPence",
     headerName: "Total (inc. VAT)",
     type: "rightAligned",
     flex: 1,
-    minWidth: 145,
+    minWidth: 140,
     valueFormatter: ({ value }) => formatPence(value),
   },
   {
     field: "createdAt",
     headerName: "Created",
     flex: 1.5,
-    minWidth: 180,
+    minWidth: 165,
     valueFormatter: ({ value }) => formatDateAndTime(value),
   },
 ];

@@ -9,6 +9,7 @@ import type { AvailableStockReader } from "@/modules/orders/application/ports/av
 import type { OrderRepository } from "@/modules/orders/application/ports/order.repository";
 import type { OrderChoicesReader } from "@/modules/orders/application/ports/order-choices.reader";
 import type { DraftOrder } from "@/modules/orders/domain/entities/draft-order.entity";
+import type { OrderStatus } from "@/modules/orders/domain/order-status";
 import { ConflictError } from "@/shared/domain/errors/domain.errors";
 
 export const orderId = "60000000-0000-4000-8000-000000000001";
@@ -101,7 +102,7 @@ export class InMemoryStock implements AvailableStockReader {
 }
 
 // Keeps orders in memory instead of a database. Like the database, it sets stock aside when an
-// order is confirmed.
+// order is confirmed, and frees it when the order is cancelled.
 export class InMemoryOrderRepository implements OrderRepository {
   readonly records: OrderRecord[] = [];
   private readonly stock: InMemoryStock;
@@ -116,6 +117,7 @@ export class InMemoryOrderRepository implements OrderRepository {
       .map(({ customer, ...order }) => ({
         ...order,
         customerName: customer.name,
+        sendingLocationName: order.sendingLocation.name,
       }));
   }
 
@@ -150,7 +152,34 @@ export class InMemoryOrderRepository implements OrderRepository {
       ...order,
       version: version + 1,
       status: "confirmed",
-      confirmed: { by: "Priya Shah", at: new Date("2026-12-24T12:30:00Z") },
+      history: [
+        {
+          status: "confirmed",
+          by: "Priya Shah",
+          at: new Date("2026-12-24T12:30:00Z"),
+        },
+      ],
+    };
+  }
+
+  async changeStatus(id: string, version: number, status: OrderStatus) {
+    const index = this.records.findIndex((order) => order.id === id);
+    const order = this.records[index];
+    if (order.version !== version) throw new ConflictError();
+
+    if (status === "cancelled" && order.status !== "draft") {
+      for (const { variantId, quantity } of order.lines) {
+        this.stock.available[variantId] += quantity;
+      }
+    }
+    this.records[index] = {
+      ...order,
+      version: version + 1,
+      status,
+      history: [
+        ...order.history,
+        { status, by: "Tom Baker", at: new Date("2026-12-24T13:00:00Z") },
+      ],
     };
   }
 
@@ -178,7 +207,7 @@ export class InMemoryOrderRepository implements OrderRepository {
       })),
       createdBy: "Priya Shah",
       createdAt: new Date("2026-12-24T12:00:00Z"),
-      confirmed: null,
+      history: [],
     };
   }
 }

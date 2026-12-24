@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import type { OrderSummary } from "@/modules/orders/application/dtos/order-summary.dto";
-import { statusLabels } from "@/modules/orders/ui/labels";
+import { statusLabel } from "@/modules/orders/ui/labels";
 import { formatPence } from "@/shared/domain/money";
 import { formatDateAndTime } from "@/shared/lib/dates";
 
@@ -41,7 +41,9 @@ export function OrderHistory({ orders }: { orders: OrderSummary[] }) {
               <td className="px-4 py-2">
                 {formatDateAndTime(order.createdAt)}
               </td>
-              <td className="px-4 py-2">{statusLabels[order.status]}</td>
+              <td className="px-4 py-2">
+                {statusLabel(order.status, order.method)}
+              </td>
               <td className="px-4 py-2 text-right tabular-nums">
                 {order.itemCount}
               </td>

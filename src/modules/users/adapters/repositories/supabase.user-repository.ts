@@ -16,7 +16,7 @@ export class SupabaseUserRepository implements UserRepository {
   async findById(id: string): Promise<User | null> {
     const { data, error } = await this.supabase
       .from("profiles")
-      .select("id, name, roles")
+      .select("id, name, roles, location_id")
       .eq("id", id)
       .maybeSingle();
 

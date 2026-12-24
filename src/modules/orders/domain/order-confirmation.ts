@@ -28,6 +28,9 @@ export function checkCanConfirm(
   status: OrderStatus,
   lines: readonly LineToReserve[],
 ): void {
+  if (status === "cancelled") {
+    throw new ConflictError("This order has been cancelled.");
+  }
   if (status !== "draft") {
     throw new ConflictError("This order has already been confirmed.");
   }

@@ -9,13 +9,14 @@ import type { OrderRecord } from "@/modules/orders/application/dtos/order-detail
 import type { OrderListRecord } from "@/modules/orders/application/dtos/order-summary.dto";
 import type { OrderRepository } from "@/modules/orders/application/ports/order.repository";
 import type { DraftOrder } from "@/modules/orders/domain/entities/draft-order.entity";
+import type { FulfilmentStep } from "@/modules/orders/domain/order-progress";
 import {
   ConflictError,
   NotFoundError,
 } from "@/shared/domain/errors/domain.errors";
 
 const listColumns =
-  "id, number, status, method, created_at, customer_name, customers (name), order_items (quantity, unit_price_pence, product_variants (products (price_pence)))";
+  "id, number, status, method, created_at, customer_name, customers (name), locations (name), order_items (quantity, unit_price_pence, product_variants (products (price_pence)))";
 
 const orderColumns =
   "id, number, version, status, method, address_line1, address_line2, town, postcode, created_by_name, created_at, customer_id, customer_name, customers (name), locations (id, name), order_items (quantity, unit_price_pence, product_variants (id, code, size, colour, products (name, price_pence))), order_status_changes (status, changed_by_name, changed_at)";
@@ -36,7 +37,7 @@ const priceChanged = "PRICE";
 const changedByOthers =
   "Someone else has changed this order since you opened it. Open it again to see their changes, then make yours.";
 
-// Reads orders from Supabase, saves drafts and confirms them.
+// Reads orders from Supabase, saves drafts and changes their status.
 export class SupabaseOrderRepository implements OrderRepository {
   private readonly supabase: SupabaseClient<Database>;
 
@@ -115,6 +116,27 @@ export class SupabaseOrderRepository implements OrderRepository {
       });
     }
     if (!confirmed) throw new ConflictError(changedByOthers);
+  }
+
+  async changeStatus(
+    id: string,
+    version: number,
+    status: FulfilmentStep | "cancelled",
+  ) {
+    // The database does the rest when the status changes. See move_order in the migrations.
+    const { data, error } = await this.supabase
+      .from("orders")
+      .update({ status })
+      .eq("id", id)
+      .eq("version", version)
+      .select("id");
+
+    if (error) {
+      throw new Error(`Couldn't change the order's status: ${error.message}`, {
+        cause: error,
+      });
+    }
+    if (data.length === 0) throw new ConflictError(changedByOthers);
   }
 
   private async saveDraft(order: DraftOrder, version: number) {
