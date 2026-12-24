@@ -11,6 +11,12 @@ export interface StockItem {
   code: string;
   // How many are in each location, by the location's id.
   onHand: Record<string, number>;
-  // How many of those are set aside for confirmed orders, by the location's id.
+  // How many of those are set aside for confirmed orders and requested transfers.
   reserved: Record<string, number>;
+  // How many each location has asked for that haven't been sent yet.
+  requested: Record<string, number>;
+  // How many are on their way to each location.
+  inTransit: Record<string, number>;
+  // It's low when the available number falls to this.
+  lowStockLevel: Record<string, number>;
 }

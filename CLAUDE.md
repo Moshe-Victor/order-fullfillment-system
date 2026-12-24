@@ -40,7 +40,7 @@ Read `.claude/skills/clean-architecture/SKILL.md` before adding a feature. Its e
 - `domain` and `application` import no libraries at all, including Next.js, React, Supabase and Zod.
 - Modules never import each other. Describe what you need as a port and connect it in `src/composition`.
 - Keep `src/app` thin: check the input, call a use case, return the result.
-- Every page in the menu starts with `await requireAccess("<area>")` from `src/app/access.ts`. `src/modules/users/domain/roles.ts` says which role can open which area, and `user.can("<action>")` covers actions only some roles have, such as changing prices. `user.canFulfilAt(locationId)` covers picking to delivered, because staff only do that where they work. Protect the data as well, with row level security rules in the migration.
+- Every page in the menu starts with `await requireAccess("<area>")` from `src/app/access.ts`. `src/modules/users/domain/roles.ts` says which role can open which area, and `user.can("<action>")` covers actions only some roles have, such as changing prices. `user.canFulfilAt(locationId)` covers picking to delivered, because staff only do that where they work, and `user.canTransferAt(locationId)` does the same for transfers. Protect the data as well, with row level security rules in the migration.
 - `src/proxy.ts` only renews the sign-in cookie. Don't put access rules there.
 - Every file in `src/composition` starts with `import "server-only"`.
 - `.dependency-cruiser.cjs` enforces the import rules. Fix the import, not the rule.

@@ -6,7 +6,9 @@ import { SupabaseStockRepository } from "@/modules/inventory/adapters/repositori
 import { AdjustStockUseCase } from "@/modules/inventory/application/use-cases/adjust-stock.use-case";
 import { GetStockItemUseCase } from "@/modules/inventory/application/use-cases/get-stock-item.use-case";
 import { ListLocationsUseCase } from "@/modules/inventory/application/use-cases/list-locations.use-case";
+import { ListLowStockUseCase } from "@/modules/inventory/application/use-cases/list-low-stock.use-case";
 import { ListStockUseCase } from "@/modules/inventory/application/use-cases/list-stock.use-case";
+import { SetLowStockLevelUseCase } from "@/modules/inventory/application/use-cases/set-low-stock-level.use-case";
 
 async function createDependencies() {
   const supabase = await createSupabaseServerClient();
@@ -31,4 +33,12 @@ export async function createGetStockItemUseCase() {
 
 export async function createAdjustStockUseCase() {
   return new AdjustStockUseCase(await createDependencies());
+}
+
+export async function createListLowStockUseCase() {
+  return new ListLowStockUseCase(await createDependencies());
+}
+
+export async function createSetLowStockLevelUseCase() {
+  return new SetLowStockLevelUseCase(await createDependencies());
 }

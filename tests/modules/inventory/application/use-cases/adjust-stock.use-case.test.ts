@@ -69,7 +69,7 @@ test("stock set aside for orders can't be taken off", async () => {
   const { stockRepository, adjustStock } = setUp(item);
 
   await expect(adjustStock.execute(twoDamaged)).rejects.toThrow(
-    "There are 10 there, but 9 of them are set aside for orders.",
+    "There are 10 there, but 9 of them are set aside for orders or transfers.",
   );
   expect(await stockRepository.findItem(variantId)).toEqual(item);
 });

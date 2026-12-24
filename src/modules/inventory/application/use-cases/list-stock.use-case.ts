@@ -1,6 +1,6 @@
 import type { StockItem } from "@/modules/inventory/application/dtos/stock-item.dto";
 import type { StockRepository } from "@/modules/inventory/application/ports/stock.repository";
-import { compareSizes } from "@/shared/domain/sizes";
+import { compareItems } from "@/shared/domain/compare-items";
 
 export interface ListStockDependencies {
   stockRepository: StockRepository;
@@ -31,12 +31,7 @@ export class ListStockUseCase {
     }
 
     return {
-      items: [...items].sort(
-        (a, b) =>
-          a.productName.localeCompare(b.productName, "en-GB") ||
-          a.colour.localeCompare(b.colour, "en-GB") ||
-          compareSizes(a.size, b.size),
-      ),
+      items: [...items].sort(compareItems),
       totals,
     };
   }

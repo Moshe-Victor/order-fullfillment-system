@@ -8,4 +8,6 @@ export const reasonLabels: Record<StockChangeReason, string> = {
   "starting-stock": "Starting stock",
   "order-dispatched": "Sent to a customer",
   "order-collected": "Collected by a customer",
+  "transfer-sent": "Sent to another location",
+  "transfer-received": "Arrived from another location",
 };

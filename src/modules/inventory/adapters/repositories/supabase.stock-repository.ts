@@ -10,16 +10,19 @@ import type { StockItem } from "@/modules/inventory/application/dtos/stock-item.
 import type { StockRepository } from "@/modules/inventory/application/ports/stock.repository";
 import type { StockAdjustment } from "@/modules/inventory/domain/entities/stock-adjustment.entity";
 import { StockLevel } from "@/modules/inventory/domain/entities/stock-level.entity";
-import { ConflictError } from "@/shared/domain/errors/domain.errors";
+import {
+  ConflictError,
+  NotFoundError,
+} from "@/shared/domain/errors/domain.errors";
 
 const itemColumns =
-  "id, product_id, code, size, colour, products (name), stock_levels (location_id, on_hand, reserved)";
+  "id, product_id, code, size, colour, products (name), stock_levels (location_id, on_hand, reserved, requested, in_transit, low_stock_level)";
 
 // Supabase sends at most 1,000 rows at a time, so a long list is read in pages.
 const pageSize = 1000;
 
 // PostgreSQL's code for "a check failed", which is how the database refuses stock below zero, or below
-// what is set aside for orders.
+// what is set aside.
 const checkFailed = "23514";
 
 // Reads stock from Supabase, and saves adjustments to it.
@@ -143,5 +146,27 @@ export class SupabaseStockRepository implements StockRepository {
     }
 
     return data.on_hand_after;
+  }
+
+  async saveLowStockLevel(
+    variantId: string,
+    locationId: string,
+    level: number,
+  ): Promise<void> {
+    const { data, error } = await this.supabase
+      .from("stock_levels")
+      .update({ low_stock_level: level })
+      .eq("variant_id", variantId)
+      .eq("location_id", locationId)
+      .select("variant_id");
+
+    if (error) {
+      throw new Error(`Couldn't save the low-stock level: ${error.message}`, {
+        cause: error,
+      });
+    }
+    if (data.length === 0) {
+      throw new NotFoundError("That item or location doesn't exist.");
+    }
   }
 }

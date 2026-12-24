@@ -199,14 +199,14 @@ isOneToOne: false
                   ]
                 },"stock_levels": {
                   Row: {
-                    "location_id": string,"on_hand": number,"reserved": number,"variant_id": string
+                    "in_transit": number,"location_id": string,"low_stock_level": number,"on_hand": number,"requested": number,"reserved": number,"variant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "location_id": string,"on_hand"?: number,"reserved"?: number,"variant_id": string
+                    "in_transit"?: number,"location_id": string,"low_stock_level"?: number,"on_hand"?: number,"requested"?: number,"reserved"?: number,"variant_id": string
                   }
                   Update: {
-                    "location_id"?: string,"on_hand"?: number,"reserved"?: number,"variant_id"?: string
+                    "in_transit"?: number,"location_id"?: string,"low_stock_level"?: number,"on_hand"?: number,"requested"?: number,"reserved"?: number,"variant_id"?: string
                   }
                   Relationships: [
                     {
@@ -223,6 +223,84 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"transfer_items": {
+                  Row: {
+                    "quantity": number,"received_quantity": number | null,"transfer_id": string,"variant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "quantity": number,"received_quantity"?: number | null,"transfer_id": string,"variant_id": string
+                  }
+                  Update: {
+                    "quantity"?: number,"received_quantity"?: number | null,"transfer_id"?: string,"variant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "transfer_items_transfer_id_fkey"
+      columns: ["transfer_id"]
+isOneToOne: false
+      referencedRelation: "transfers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transfer_items_variant_id_fkey"
+      columns: ["variant_id"]
+isOneToOne: false
+      referencedRelation: "product_variants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"transfer_steps": {
+                  Row: {
+                    "done_at": string,"done_by": string | null,"done_by_name": string,"step": string,"transfer_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "done_at"?: string,"done_by"?: string | null,"done_by_name": string,"step": string,"transfer_id": string
+                  }
+                  Update: {
+                    "done_at"?: string,"done_by"?: string | null,"done_by_name"?: string,"step"?: string,"transfer_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "transfer_steps_done_by_fkey"
+      columns: ["done_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transfer_steps_transfer_id_fkey"
+      columns: ["transfer_id"]
+isOneToOne: false
+      referencedRelation: "transfers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"transfers": {
+                  Row: {
+                    "from_location_id": string,"id": string,"needs_check": boolean,"number": number,"reason": string,"status": string,"to_location_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "from_location_id": string,"id": string,"needs_check"?: boolean,"number"?: never,"reason": string,"status"?: string,"to_location_id": string
+                  }
+                  Update: {
+                    "from_location_id"?: string,"id"?: string,"needs_check"?: boolean,"number"?: never,"reason"?: string,"status"?: string,"to_location_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "transfers_from_location_id_fkey"
+      columns: ["from_location_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transfers_to_location_id_fkey"
+      columns: ["to_location_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -234,6 +312,12 @@ isOneToOne: false
                            },
 "confirm_order":
 { Args: { "id": string,"items_pence": number,"version": number }; Returns: boolean
+                           },
+"receive_transfer":
+{ Args: { "id": string,"items": Json }; Returns: boolean
+                           },
+"request_transfer":
+{ Args: { "from_location_id": string,"id": string,"items": Json,"reason": string,"to_location_id": string }; Returns: undefined
                            },
 "save_draft_order":
 { Args: { "address_line1"?: string,"address_line2"?: string,"customer_id": string,"id": string,"items": Json,"method": string,"postcode"?: string,"sending_location_id": string,"town"?: string,"version": number }; Returns: boolean

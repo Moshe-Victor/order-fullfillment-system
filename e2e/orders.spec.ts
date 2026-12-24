@@ -156,10 +156,13 @@ function warehouseStock(page: Page) {
 }
 
 function stockAt(page: Page, location: string) {
-  return page
-    .getByRole("table", { name: "Stock in each location" })
-    .getByRole("row", { name: new RegExp(`^${location}`) })
-    .getByRole("cell");
+  return (
+    page
+      .getByRole("table", { name: "Stock in each location" })
+      .getByRole("row", { name: new RegExp(`^${location}`) })
+      // The last two, in transit and the low-stock level, are for transfers.
+      .locator("td:nth-child(-n + 4)")
+  );
 }
 
 // Adds a £10 product with 3 in the warehouse, so other tests can't change its numbers.

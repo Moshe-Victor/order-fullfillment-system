@@ -38,7 +38,7 @@ export function SearchPicker<Choice>({
         autoComplete="off"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
-        // Enter would save the whole order.
+        // Enter would save the whole form.
         onKeyDown={(event) => {
           if (event.key === "Enter") event.preventDefault();
         }}
