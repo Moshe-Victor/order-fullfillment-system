@@ -2,7 +2,7 @@
 
 A web app for a made-up clothing business. It will manage products, customers, stock, sales orders and transfers between locations.
 
-So far, people can sign in and see the pages their role allows, and the Stock page lists the three places that hold stock. The other pages are empty. All sample data is made up.
+So far, people can sign in and see the pages their role allows. The Products page lists 200 made-up products with search, and the manager can change their prices. The Stock page lists the three places that hold stock. The other pages are empty. All sample data is made up.
 
 ## Run it on a Mac
 

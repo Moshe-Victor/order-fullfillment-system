@@ -1,4 +1,6 @@
 import {
+  type Action,
+  actionsByRole,
   type Area,
   areasByRole,
   isRole,
@@ -51,5 +53,9 @@ export class User {
   // Someone with several roles can open everything that any of them allows.
   canOpen(area: Area): boolean {
     return this.roles.some((role) => areasByRole[role].includes(area));
+  }
+
+  can(action: Action): boolean {
+    return this.roles.some((role) => actionsByRole[role].includes(action));
   }
 }
