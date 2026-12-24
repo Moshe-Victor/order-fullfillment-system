@@ -132,6 +132,8 @@ export class InMemoryOrderRepository implements OrderRepository {
         ...order,
         customerName: customer.name,
         sendingLocationName: order.sendingLocation.name,
+        confirmedAt:
+          order.history.find(({ step }) => step === "confirmed")?.at ?? null,
       }));
   }
 
