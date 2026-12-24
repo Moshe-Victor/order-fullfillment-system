@@ -1,0 +1,32 @@
+import { compareItems } from "@/modules/orders/application/compare-items";
+import type { OrderDetails } from "@/modules/orders/application/dtos/order-details.dto";
+import type { OrderRepository } from "@/modules/orders/application/ports/order.repository";
+import { calculateOrderTotals } from "@/modules/orders/domain/order-totals";
+import { NotFoundError } from "@/shared/domain/errors/domain.errors";
+import { isUuid } from "@/shared/domain/validators/uuid.validator";
+
+export interface GetOrderDependencies {
+  orderRepository: OrderRepository;
+}
+
+// Finds one order, with its items and totals.
+export class GetOrderUseCase {
+  private readonly orderRepository: OrderRepository;
+
+  constructor({ orderRepository }: GetOrderDependencies) {
+    this.orderRepository = orderRepository;
+  }
+
+  async execute(id: string): Promise<OrderDetails> {
+    // The id comes from the page's address, so it could be anything.
+    const order = isUuid(id) ? await this.orderRepository.findById(id) : null;
+
+    if (!order) throw new NotFoundError("That order doesn't exist.");
+
+    return {
+      ...order,
+      lines: [...order.lines].sort(compareItems),
+      totals: calculateOrderTotals(order.method, order.lines),
+    };
+  }
+}

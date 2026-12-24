@@ -28,12 +28,13 @@ export const areasByRole: Record<Role, readonly Area[]> = {
 };
 
 // Things only some roles can do on a page that others can also open.
-export type Action = "add-products" | "change-prices" | "adjust-stock";
+export type Action =
+  "add-products" | "change-prices" | "adjust-stock" | "edit-orders";
 
 export const actionsByRole: Record<Role, readonly Action[]> = {
-  sales: [],
+  sales: ["edit-orders"],
   fulfilment: [],
-  manager: ["add-products", "change-prices", "adjust-stock"],
+  manager: ["add-products", "change-prices", "adjust-stock", "edit-orders"],
   admin: [],
 };
 

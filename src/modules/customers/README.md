@@ -2,7 +2,7 @@
 
 The people who buy, and their contact details.
 
-Nothing is built here yet.
+Built so far: a list with search, adding and editing. The phone and address are optional. A customer's page also shows their orders, which come from the orders module.
 
 - `domain/`: the business rules
 - `application/`: the actions people can take

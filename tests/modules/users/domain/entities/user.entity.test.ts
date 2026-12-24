@@ -75,3 +75,14 @@ test.each([
 
   expect(user.can("change-prices")).toBe(allowed);
 });
+
+test.each([
+  ["sales", true],
+  ["fulfilment", false],
+  ["manager", true],
+  ["admin", false],
+])("whether the %s role can create and edit orders: %s", (role, allowed) => {
+  const user = User.create({ ...valid, roles: [role] });
+
+  expect(user.can("edit-orders")).toBe(allowed);
+});
